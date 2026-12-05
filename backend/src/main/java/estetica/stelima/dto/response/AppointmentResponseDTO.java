@@ -3,6 +3,7 @@ package estetica.stelima.dto.response;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -25,7 +26,7 @@ public record AppointmentResponseDTO(
         UUID salaId,
         ClientSummaryDTO cliente,
         ProfessionalSummaryDTO profissional,
-        OfferingResponseDTO servico,
+        List<OfferingResponseDTO> servicos,
         LocalDateTime criadoEm,
         LocalDateTime atualizadoEm) {
 
@@ -43,7 +44,8 @@ public record AppointmentResponseDTO(
                 agendamento.getSalaId(),
                 ClientSummaryDTO.fromEntity(agendamento.getCliente()),
                 ProfessionalSummaryDTO.fromEntity(agendamento.getProfissional()),
-                OfferingResponseDTO.fromEntity(agendamento.getOffering()),
+                agendamento.getOfferings() == null ? List.of()
+                        : agendamento.getOfferings().stream().map(OfferingResponseDTO::fromEntity).toList(),
                 agendamento.getCriadoEm(),
                 agendamento.getAtualizadoEm());
     }

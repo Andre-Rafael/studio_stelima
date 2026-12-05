@@ -73,7 +73,7 @@ export function appointmentToRequest(a: Appointment, overrides: Partial<Appointm
     salaId: a.salaId,
     cliente: { id: a.cliente?.id },
     profissional: { id: a.profissional?.id },
-    offering: { id: a.servico?.id },
+    offerings: (a.servicos ?? []).map((o) => ({ id: o.id })),
     ...overrides,
   };
 }

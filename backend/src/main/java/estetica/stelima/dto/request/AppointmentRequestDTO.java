@@ -1,7 +1,9 @@
 package estetica.stelima.dto.request;
 
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import estetica.stelima.model.Appointment;
@@ -19,7 +21,7 @@ public record AppointmentRequestDTO(
     UUID salaId,
     Client cliente,
     Professional profissional,
-    Offering offering
+    List<Offering> offerings
 ) {
 
     public Appointment toEntity() {
@@ -37,7 +39,7 @@ public record AppointmentRequestDTO(
         agendamento.setSalaId(salaId);
         agendamento.setCliente(cliente);
         agendamento.setProfissional(profissional);
-        agendamento.setOffering(offering);
+        agendamento.setOfferings(offerings == null ? new ArrayList<>() : new ArrayList<>(offerings));
     }
     
 }

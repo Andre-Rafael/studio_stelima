@@ -121,7 +121,7 @@ export interface Appointment {
   salaId: UUID;
   cliente: ClientSummary | null;
   profissional: ProfessionalSummary | null;
-  servico: Offering | null;
+  servicos: Offering[];
   criadoEm: string | null;
   atualizadoEm: string | null;
 }
@@ -136,7 +136,7 @@ export interface AppointmentRequest {
   salaId: UUID;
   cliente: { id: UUID | undefined };
   profissional: { id: UUID | undefined };
-  offering: { id: UUID | undefined };
+  offerings: { id: UUID }[];
 }
 
 /* ---------- UI ---------- */

@@ -1,7 +1,10 @@
 package estetica.stelima.service;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,15 +34,41 @@ public class AppointmentService {
 
     private Boolean checkExistDependencies(Appointment agendamento) {
         Client clientFound = clientService.getClientById(agendamento.getCliente().getId());
-        Offering offeringFound = offeringService.getOfferingById(agendamento.getOffering().getId());
         Professional professionalFound = professionalService.getProfessionalById(agendamento.getProfissional().getId());
-        return clientFound != null && offeringFound != null && professionalFound != null;
+        return clientFound != null && professionalFound != null;
+    }
+
+    /**
+     * Valida e carrega os servicos do agendamento: exige ao menos um,
+     * remove ids repetidos e garante que todos existem.
+     */
+    private List<Offering> resolveOfferings(List<Offering> offerings) {
+        if (offerings == null || offerings.isEmpty()) {
+            throw new RuntimeException("O agendamento precisa ter ao menos um servico.");
+        }
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (Offering offering : offerings) {
+            if (offering == null || offering.getId() == null) {
+                throw new RuntimeException("Servico sem id informado no agendamento.");
+            }
+            ids.add(offering.getId());
+        }
+        List<Offering> resolved = new ArrayList<>();
+        for (UUID id : ids) {
+            Offering found = offeringService.getOfferingById(id);
+            if (found == null) {
+                throw new RuntimeException("Servico not found with id: " + id);
+            }
+            resolved.add(found);
+        }
+        return resolved;
     }
 
     public void createAppointment(Appointment appointment) {
         if (!checkExistDependencies(appointment)) {
-            throw new RuntimeException("Client, offering, or professional not found with id: " + appointment.getCliente().getId());
+            throw new RuntimeException("Client or professional not found with id: " + appointment.getCliente().getId());
         }
+        appointment.setOfferings(resolveOfferings(appointment.getOfferings()));
         appointment.setCriadoEm(LocalDateTime.now());
         appointment.setAtualizadoEm(LocalDateTime.now());
         appointmentRepository.save(appointment);
@@ -56,7 +85,7 @@ public class AppointmentService {
             agendamentoFound.setSalaId(appointment.getSalaId());
             agendamentoFound.setCliente(appointment.getCliente());
             agendamentoFound.setProfissional(appointment.getProfissional());
-            agendamentoFound.setOffering(appointment.getOffering());
+            agendamentoFound.setOfferings(resolveOfferings(appointment.getOfferings()));
             agendamentoFound.setAtualizadoEm(LocalDateTime.now());
 
             return appointmentRepository.save(agendamentoFound);

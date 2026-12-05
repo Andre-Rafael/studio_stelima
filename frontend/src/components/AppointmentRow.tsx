@@ -27,7 +27,7 @@ export default function AppointmentRow({ appointment: a, onEdit, onComplete, onC
           <Badge tone={status.tone}>{status.label}</Badge>
         </div>
         <div className="muted small">
-          {a.servico?.nome ?? 'Serviço'} · {a.profissional?.name ?? '—'}
+          {a.servicos?.length ? a.servicos.map((o) => o.nome).join(' + ') : 'Serviço'} · {a.profissional?.name ?? '—'}
           {!compact && <> · {salaNome(a.salaId)}</>}
         </div>
         {!compact && a.obs && <div className="appt-obs small">“{a.obs}”</div>}

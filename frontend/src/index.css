@@ -421,3 +421,15 @@ a { color: inherit; }
   .search { max-width: none; }
   .appt { padding: 12px 14px; gap: 12px; }
 }
+
+/* Lista de serviços com múltipla escolha (agendamento) */
+.check-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; }
+.check-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; background: #fff;
+}
+.check-item:hover { background: var(--pink-50); }
+.check-item-on { border-color: var(--pink-300); background: var(--pink-50); }
+.check-item input { accent-color: var(--primary); }
+.check-item-name { flex: 1; min-width: 0; font-weight: 500; }

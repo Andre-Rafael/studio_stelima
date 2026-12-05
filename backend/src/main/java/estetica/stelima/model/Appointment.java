@@ -3,7 +3,9 @@ package estetica.stelima.model;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -52,9 +54,13 @@ public class Appointment implements Serializable {
     @Column(name = "UPDATED_AT", nullable = false)
     private LocalDateTime atualizadoEm;
 
-    @ManyToOne
-    @JoinColumn(name = "SERVICO_ID", nullable = false)
-    private Offering offering;
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "APPOINTMENT_SERVICO",
+        joinColumns = @JoinColumn(name = "APPOINTMENT_ID", nullable = false),
+        inverseJoinColumns = @JoinColumn(name = "SERVICO_ID", nullable = false)
+    )
+    private List<Offering> offerings = new ArrayList<>();
 
     public Appointment(){
 
@@ -148,12 +154,12 @@ public class Appointment implements Serializable {
         this.atualizadoEm = atualizadoEm;
     }
 
-    public Offering getOffering() {
-        return offering;
+    public List<Offering> getOfferings() {
+        return offerings;
     }
 
-    public void setOffering(Offering servico) {
-        this.offering = servico;
+    public void setOfferings(List<Offering> servicos) {
+        this.offerings = servicos;
     }
 
     @Override

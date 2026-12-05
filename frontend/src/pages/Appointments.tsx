@@ -22,10 +22,10 @@ interface AppointmentForm {
   salaId: UUID;
   clienteId: UUID;
   profissionalId: UUID;
-  offeringId: UUID;
+  offeringIds: UUID[];
 }
 
-type FormField = keyof AppointmentForm;
+type FormField = Exclude<keyof AppointmentForm, 'offeringIds'>;
 type InputEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
 
 const PERIODS: [Period, string][] = [
@@ -43,7 +43,7 @@ const emptyForm = (): AppointmentForm => ({
   salaId: SALAS[0].id,
   clienteId: '',
   profissionalId: '',
-  offeringId: '',
+  offeringIds: [],
 });
 
 export default function Appointments() {
@@ -76,28 +76,46 @@ export default function Appointments() {
       salaId: a.salaId,
       clienteId: a.cliente?.id ?? '',
       profissionalId: a.profissional?.id ?? '',
-      offeringId: a.servico?.id ?? '',
+      offeringIds: (a.servicos ?? []).map((o) => o.id),
     });
     setEditing(a);
   };
   const close = () => setEditing(null);
 
+  /** Soma a duração dos serviços escolhidos (0 se nenhum). */
+  const totalDuration = (ids: UUID[]) =>
+    ids.reduce((sum, id) => sum + (data?.offerings.find((o) => o.id === id)?.duracao_min ?? 0), 0);
+
   const set = (k: FormField) => (e: InputEvent) => {
     const value = e.target.value;
     setForm((f) => {
       const next = { ...f, [k]: value } as AppointmentForm;
-      // Recalcula o horário de término com base na duração do serviço.
-      if (k === 'offeringId' || k === 'horaInicio') {
-        const off = data?.offerings.find((o) => o.id === next.offeringId);
-        if (off) next.horaFim = addMinutes(next.horaInicio, off.duracao_min);
+      // Recalcula o horário de término com base na duração total dos serviços.
+      if (k === 'horaInicio') {
+        const minutes = totalDuration(next.offeringIds);
+        if (minutes > 0) next.horaFim = addMinutes(next.horaInicio, minutes);
       }
       return next;
+    });
+  };
+
+  const toggleOffering = (id: UUID) => {
+    setForm((f) => {
+      const offeringIds = f.offeringIds.includes(id)
+        ? f.offeringIds.filter((x) => x !== id)
+        : [...f.offeringIds, id];
+      const minutes = totalDuration(offeringIds);
+      return { ...f, offeringIds, horaFim: minutes > 0 ? addMinutes(f.horaInicio, minutes) : f.horaFim };
     });
   };
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!editing) return;
+    if (form.offeringIds.length === 0) {
+      notify('Selecione ao menos um serviço.', 'error');
+      return;
+    }
     if (form.horaFim <= form.horaInicio) {
       notify('O horário de término deve ser depois do início.', 'error');
       return;
@@ -111,7 +129,7 @@ export default function Appointments() {
       salaId: form.salaId,
       cliente: { id: form.clienteId },
       profissional: { id: form.profissionalId },
-      offering: { id: form.offeringId },
+      offerings: form.offeringIds.map((id) => ({ id })),
     };
     setSaving(true);
     try {
@@ -161,7 +179,7 @@ export default function Appointments() {
       .filter(
         (a) =>
           !q ||
-          `${a.cliente?.name ?? ''} ${a.profissional?.name ?? ''} ${a.servico?.nome ?? ''}`.toLowerCase().includes(q)
+          `${a.cliente?.name ?? ''} ${a.profissional?.name ?? ''} ${(a.servicos ?? []).map((o) => o.nome).join(' ')}`.toLowerCase().includes(q)
       )
       .sort((a, b) => {
         const cmp = `${a.date} ${a.horaInicio}`.localeCompare(`${b.date} ${b.horaInicio}`);
@@ -177,7 +195,14 @@ export default function Appointments() {
     return [...map.entries()];
   }, [data, period, statusFilter, search]);
 
-  const selectedOffering = data?.offerings.find((o) => o.id === form.offeringId);
+  const selectedOfferings = (data?.offerings ?? []).filter((o) => form.offeringIds.includes(o.id));
+  // Serviços já vinculados que foram desativados continuam visíveis na edição.
+  const offeringChoices = [
+    ...activeOfferings,
+    ...selectedOfferings.filter((o) => !o.ativo),
+  ];
+  const selectedDuration = selectedOfferings.reduce((s, o) => s + o.duracao_min, 0);
+  const selectedPrice = selectedOfferings.reduce((s, o) => s + o.preco, 0);
   const missingSetup =
     !!data && (data.clients.length === 0 || activeProfessionals.length === 0 || activeOfferings.length === 0);
 
@@ -277,19 +302,31 @@ export default function Appointments() {
                 ))}
             </select>
           </Field>
-          <Field
-            label="Serviço"
-            required
-            full
-            hint={selectedOffering && `${formatDuration(selectedOffering.duracao_min)} · ${formatMoney(selectedOffering.preco)}`}
-          >
-            <select value={form.offeringId} onChange={set('offeringId')} required>
-              <option value="">Selecione…</option>
-              {activeOfferings.map((o) => (
-                <option key={o.id} value={o.id}>{o.nome}</option>
+          <div className="field field-full" role="group" aria-labelledby="appt-servicos-label">
+            <span className="field-label" id="appt-servicos-label">
+              Serviços<span className="req"> *</span>
+            </span>
+            <div className="check-list">
+              {offeringChoices.map((o) => (
+                <label key={o.id} className={`check-item${form.offeringIds.includes(o.id) ? ' check-item-on' : ''}`}>
+                  <input
+                    type="checkbox"
+                    checked={form.offeringIds.includes(o.id)}
+                    onChange={() => toggleOffering(o.id)}
+                  />
+                  <span className="check-item-name">{o.nome}</span>
+                  <span className="muted small">
+                    {formatDuration(o.duracao_min)} · {formatMoney(o.preco)}
+                  </span>
+                </label>
               ))}
-            </select>
-          </Field>
+            </div>
+            <span className="field-hint">
+              {selectedOfferings.length === 0
+                ? 'Selecione um ou mais serviços.'
+                : `${selectedOfferings.length} serviço(s) · ${formatDuration(selectedDuration)} · ${formatMoney(selectedPrice)}`}
+            </span>
+          </div>
           <Field label="Profissional" required>
             <select value={form.profissionalId} onChange={set('profissionalId')} required>
               <option value="">Selecione…</option>

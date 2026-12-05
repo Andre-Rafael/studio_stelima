@@ -27,7 +27,7 @@ export default function Dashboard() {
   const month = today.slice(0, 7);
   const revenue = appts
     .filter((a) => a.status === 'CONCLUIDO' && a.date?.startsWith(month))
-    .reduce((sum, a) => sum + (a.servico?.preco ?? 0), 0);
+    .reduce((sum, a) => sum + (a.servicos ?? []).reduce((s, o) => s + o.preco, 0), 0);
 
   const stats: { label: string; value: string | number }[] = [
     { label: 'Atendimentos hoje', value: todays.length },

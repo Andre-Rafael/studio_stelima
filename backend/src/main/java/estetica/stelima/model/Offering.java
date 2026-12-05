@@ -33,7 +33,7 @@ public class Offering implements Serializable {
     @Column(name = "ATIVO", nullable = false)
     private boolean ativo;
 
-    @OneToMany(mappedBy = "offering")
+    @ManyToMany(mappedBy = "offerings")
     private List<Appointment> appointments;
 
     public Offering() {
