@@ -5,6 +5,7 @@ import Appointments from './pages/Appointments';
 import Clients from './pages/Clients';
 import Professionals from './pages/Professionals';
 import Offerings from './pages/Offerings';
+import AnamneseQuestions from './pages/AnamneseQuestions';
 
 export default function App() {
   return (
@@ -15,6 +16,7 @@ export default function App() {
         <Route path="clientes" element={<Clients />} />
         <Route path="profissionais" element={<Professionals />} />
         <Route path="servicos" element={<Offerings />} />
+        <Route path="anamnese" element={<AnamneseQuestions />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

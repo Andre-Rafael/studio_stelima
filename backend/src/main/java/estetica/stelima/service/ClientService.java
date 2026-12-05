@@ -7,9 +7,11 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import estetica.stelima.model.Client;
+import estetica.stelima.repository.AnamneseFormRepository;
 import estetica.stelima.repository.AppointmentRepository;
 import estetica.stelima.repository.ClientRepository;
 
@@ -21,6 +23,9 @@ public class ClientService {
 
     @Autowired
     AppointmentRepository appointmentRepository;
+
+    @Autowired
+    AnamneseFormRepository anamneseFormRepository;
 
     public void createClient(Client client) {
         client.setCreateAt(LocalDateTime.now());
@@ -50,6 +55,7 @@ public class ClientService {
         }
     }
 
+    @Transactional
     public void deleteClient(UUID id) {
         Client clientFound = clientRepository.findById(id).orElse(null);
         if (clientFound != null) {
@@ -59,6 +65,8 @@ public class ClientService {
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "Cliente possui agendamentos e nao pode ser removida");
             }
+            // Fichas de anamnese sao dados de saude da cliente: saem junto com ela.
+            anamneseFormRepository.deleteAll(anamneseFormRepository.findByClienteIdOrderByCriadoEmDesc(id));
             clientRepository.delete(clientFound);
         } else {
             throw new RuntimeException("Client not found with id: " + id);

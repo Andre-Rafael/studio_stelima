@@ -3,8 +3,9 @@ import { clientsApi } from '../api';
 import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../components/Toast';
 import Modal, { ConfirmDialog } from '../components/Modal';
+import AnamneseModal from '../components/AnamneseModal';
 import { PageHeader, Loading, ErrorState, EmptyState, Field, SearchInput } from '../components/ui';
-import { PlusIcon, EditIcon, TrashIcon } from '../components/Icons';
+import { PlusIcon, EditIcon, TrashIcon, ClipboardIcon } from '../components/Icons';
 import { formatDate, initials, maskCEP, maskCPF, maskPhone, type Mask } from '../utils/format';
 import type { Client, ClientRequest } from '../types';
 
@@ -39,6 +40,7 @@ export default function Clients() {
   const [preview, setPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [toRemove, setToRemove] = useState<Client | null>(null);
+  const [anamneseClient, setAnamneseClient] = useState<Client | null>(null);
 
   // Libera a URL temporária da pré-visualização quando ela muda.
   useEffect(() => {
@@ -189,6 +191,9 @@ export default function Clients() {
                   <td className="hide-md">{c.bairro}</td>
                   <td>
                     <div className="row-actions">
+                      <button className="icon-btn" onClick={() => setAnamneseClient(c)} aria-label="Ficha de anamnese" title="Ficha de anamnese">
+                        <ClipboardIcon />
+                      </button>
                       <button className="icon-btn" onClick={() => open(c)} aria-label="Editar">
                         <EditIcon />
                       </button>
@@ -268,10 +273,12 @@ export default function Clients() {
         </form>
       </Modal>
 
+      <AnamneseModal client={anamneseClient} onClose={() => setAnamneseClient(null)} />
+
       <ConfirmDialog
         open={!!toRemove}
         title="Remover cliente"
-        message={`Tem certeza que deseja remover ${toRemove?.name}? Essa ação não pode ser desfeita.`}
+        message={`Tem certeza que deseja remover ${toRemove?.name}? As fichas de anamnese dela também serão apagadas. Essa ação não pode ser desfeita.`}
         confirmLabel="Remover"
         danger
         busy={saving}

@@ -1,10 +1,18 @@
-import type { CategoriaServico, ScheduleStatus, Tone, UUID } from './types';
+import type { CategoriaServico, ScheduleStatus, TipoResposta, Tone, UUID } from './types';
 
 export const CATEGORIAS: Record<CategoriaServico, string> = {
   ESTETICA: 'Estética',
   BELEZA: 'Beleza',
   BEM_ESTAR: 'Bem-estar',
 };
+
+export const TIPOS_RESPOSTA: Record<TipoResposta, string> = {
+  TEXTO: 'Texto livre',
+  SIM_NAO: 'Sim / Não',
+  MULTIPLA_ESCOLHA: 'Múltipla escolha',
+};
+
+export const SIM_NAO: Record<string, string> = { SIM: 'Sim', NAO: 'Não' };
 
 export const STATUS: Record<ScheduleStatus, { label: string; tone: Tone }> = {
   AGENDADO: { label: 'Agendado', tone: 'pink' },

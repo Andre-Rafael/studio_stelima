@@ -1,5 +1,9 @@
 import { request } from './http';
 import type {
+  AnamneseForm,
+  AnamneseFormRequest,
+  AnamneseQuestion,
+  AnamneseQuestionRequest,
   Appointment,
   AppointmentRequest,
   Client,
@@ -60,6 +64,28 @@ export const appointmentsApi = {
   update: (id: UUID, data: AppointmentRequest) =>
     request<Appointment>(`/agendamento/${id}`, { method: 'PUT', body: data }),
   cancel: (id: UUID) => request<void>(`/agendamento/${id}`, { method: 'DELETE' }),
+};
+
+/* ---------- Anamnese (/anamnese) ---------- */
+
+export const anamneseQuestionsApi = {
+  list: (onlyActive = false) => request<AnamneseQuestion[]>(`/anamnese/pergunta${onlyActive ? '?ativas=true' : ''}`),
+  create: (data: AnamneseQuestionRequest) =>
+    request<AnamneseQuestion>('/anamnese/pergunta', { method: 'POST', body: data }),
+  update: (id: UUID, data: AnamneseQuestionRequest) =>
+    request<AnamneseQuestion>(`/anamnese/pergunta/${id}`, { method: 'PUT', body: data }),
+  deactivate: (id: UUID) => request<void>(`/anamnese/pergunta/${id}`, { method: 'DELETE' }),
+  /** Recebe os ids na nova ordem. */
+  reorder: (ids: UUID[]) => request<AnamneseQuestion[]>('/anamnese/pergunta/ordem', { method: 'PUT', body: ids }),
+};
+
+export const anamneseFormsApi = {
+  listByClient: (clientId: UUID) => request<AnamneseForm[]>(`/anamnese/cliente/${clientId}`),
+  create: (clientId: UUID, data: AnamneseFormRequest) =>
+    request<AnamneseForm>(`/anamnese/cliente/${clientId}`, { method: 'POST', body: data }),
+  update: (id: UUID, data: AnamneseFormRequest) =>
+    request<AnamneseForm>(`/anamnese/ficha/${id}`, { method: 'PUT', body: data }),
+  remove: (id: UUID) => request<void>(`/anamnese/ficha/${id}`, { method: 'DELETE' }),
 };
 
 /** Converte um agendamento vindo da API no formato aceito pelo PUT. */

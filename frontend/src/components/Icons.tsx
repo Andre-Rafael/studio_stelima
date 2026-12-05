@@ -48,3 +48,15 @@ export const SearchIcon = () => (
 export const ClockIcon = () => (
   <svg {...base} width={16} height={16}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
 );
+export const ClipboardIcon = () => (
+  <svg {...base}><rect x="5" y="4" width="14" height="17" rx="2.5" /><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3" /></svg>
+);
+export const ArrowUpIcon = () => (
+  <svg {...base} width={17} height={17}><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+);
+export const ArrowDownIcon = () => (
+  <svg {...base} width={17} height={17}><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+);
+export const RestoreIcon = () => (
+  <svg {...base} width={17} height={17}><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5" /><path d="M4 4v4.5h4.5" /></svg>
+);

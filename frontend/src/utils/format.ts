@@ -29,6 +29,14 @@ export function formatDateLong(iso: Maybe<ISODate>): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+/** Formata um timestamp ISO (LocalDateTime) como 'dd/mm/aaaa hh:mm'. */
+export function formatDateTime(iso: Maybe<string>): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 export function formatMoney(value: Maybe<number | string>): string {
   return Number(value ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }

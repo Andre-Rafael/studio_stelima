@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon } from './Icons';
+import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon, ClipboardIcon } from './Icons';
 
 interface NavItem {
   to: string;
@@ -15,6 +15,7 @@ const links: NavItem[] = [
   { to: '/clientes', label: 'Clientes', icon: UsersIcon },
   { to: '/profissionais', label: 'Profissionais', icon: BadgeIcon },
   { to: '/servicos', label: 'Serviços', icon: SparkleIcon },
+  { to: '/anamnese', label: 'Anamnese', icon: ClipboardIcon },
 ];
 
 export default function Layout() {

@@ -139,6 +139,55 @@ export interface AppointmentRequest {
   offerings: { id: UUID }[];
 }
 
+/* ---------- Anamnese ---------- */
+
+export type TipoResposta = 'TEXTO' | 'SIM_NAO' | 'MULTIPLA_ESCOLHA';
+
+/** AnamneseQuestionResponseDTO */
+export interface AnamneseQuestion {
+  id: UUID;
+  texto: string;
+  tipo: TipoResposta;
+  opcoes: string[];
+  ordem: number;
+  ativa: boolean;
+}
+
+/** AnamneseQuestionRequestDTO — a ordem é alterada pelo endpoint de reordenação. */
+export interface AnamneseQuestionRequest {
+  texto: string;
+  tipo: TipoResposta;
+  opcoes: string[];
+  ativa?: boolean;
+}
+
+/** Resposta de uma ficha: guarda o texto da pergunta como era quando foi respondida. */
+export interface AnamneseAnswer {
+  id: UUID;
+  perguntaId: UUID | null;
+  pergunta: string;
+  tipo: TipoResposta;
+  opcoes: string[];
+  ordem: number;
+  resposta: string | null;
+}
+
+/** AnamneseFormResponseDTO */
+export interface AnamneseForm {
+  id: UUID;
+  clienteId: UUID;
+  observacoes: string | null;
+  criadoEm: string;
+  atualizadoEm: string;
+  respostas: AnamneseAnswer[];
+}
+
+/** AnamneseFormRequestDTO — respostas em branco não são gravadas. */
+export interface AnamneseFormRequest {
+  observacoes: string;
+  respostas: { perguntaId: UUID; resposta: string }[];
+}
+
 /* ---------- UI ---------- */
 
 export type Tone = 'pink' | 'green' | 'gray';
