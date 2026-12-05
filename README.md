@@ -37,3 +37,7 @@ Depois de alterar o código, rode `docker compose up -d --build` de novo.
 cd backend && ./mvnw spring-boot:run       # http://localhost:8080
 cd frontend && npm install && npm run dev  # http://localhost:5173
 ```
+
+## Deploy em produção
+
+Veja [deploy/README.md](deploy/README.md) (Oracle Cloud Always Free + Cloudflare Tunnel/Access).
