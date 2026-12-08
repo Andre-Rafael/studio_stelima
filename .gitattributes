@@ -1,2 +1,2 @@
-/mvnw text eol=lf
-*.cmd text eol=crlf
+# Scripts shell precisam de LF para rodar na VM Linux
+*.sh text eol=lf

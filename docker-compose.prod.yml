@@ -1,0 +1,44 @@
+# Compose de PRODUÇÃO (VM na Oracle Cloud).
+# Uso:  docker compose -f docker-compose.prod.yml up -d --build
+#
+# Diferenças em relação ao docker-compose.yml (desenvolvimento):
+# - Nenhuma porta é aberta na VM: o acesso entra só pelo Cloudflare Tunnel.
+# - Os dados ficam em ./data (bind mount), o que facilita o backup.
+# - Memória da JVM limitada, para não estourar a RAM da VM.
+
+services:
+  backend:
+    build: ./backend
+    container_name: stelima-backend
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/stelima.db
+      FILE_UPLOADDIR: /app/data/uploads
+      JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+UseSerialGC"
+      TZ: America/Sao_Paulo
+    volumes:
+      - ./data:/app/data
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build: ./frontend
+    container_name: stelima-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    logging: *logging
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: stelima-tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?Defina TUNNEL_TOKEN no arquivo .env}
+    depends_on:
+      - frontend
+    logging: *logging
