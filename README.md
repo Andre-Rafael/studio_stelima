@@ -15,10 +15,10 @@ docker compose up -d --build
 
 | Serviço  | URL                    |
 | -------- | ---------------------- |
-| Painel   | http://localhost:3000  |
-| API      | http://localhost:8080  |
+| Painel   | http://localhost:3009  |
+| API      | http://localhost:8089  |
 
-O nginx do frontend repassa `/api/*` para o backend, então o navegador só fala com a porta 3000.
+O nginx do frontend repassa `/api/*` para o backend, então o navegador só fala com a porta 3009.
 
 O banco (`stelima.db`) e as fotos das clientes ficam no volume `stelima-data`, então sobrevivem a
 `docker compose down` e a rebuilds.
