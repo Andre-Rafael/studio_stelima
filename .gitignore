@@ -1,3 +1,8 @@
 .env
 /data/
 /backups/
+
+# Chaves SSH / privadas
+*.key
+*.pub
+ssh-key-*
