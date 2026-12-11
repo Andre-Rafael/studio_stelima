@@ -15,12 +15,7 @@ public record ClientRequestDTO(
         String phone,
         String email,
         String cpf,
-        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd") Date birthDate,
-        String cep,
-        String endereco,
-        String bairro,
-        String numero,
-        String complemento) {
+        @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd") Date birthDate) {
 
     public Client toEntity() {
         Client client = new Client();
@@ -34,11 +29,5 @@ public record ClientRequestDTO(
         client.setEmail(email);
         client.setCpf(cpf);
         client.setBirthDate(birthDate);
-        client.setCep(cep);
-        client.setEndereco(endereco);
-        client.setBairro(bairro);
-        client.setNumero(numero);
-        client.setComplemento(complemento);
-        // client.setFotoInicial(fotoInicial);
     }
 }

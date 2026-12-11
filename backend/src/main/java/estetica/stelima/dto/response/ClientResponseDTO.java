@@ -20,12 +20,6 @@ public record ClientResponseDTO(
         String email,
         String cpf,
         @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd") Date birthDate,
-        String cep,
-        String endereco,
-        String bairro,
-        String numero,
-        String complemento,
-        String fotoInicial,
         LocalDateTime createAt,
         LocalDateTime updateAt) {
 
@@ -40,13 +34,8 @@ public record ClientResponseDTO(
                 client.getEmail(),
                 client.getCpf(),
                 client.getBirthDate(),
-                client.getCep(),
-                client.getEndereco(),
-                client.getBairro(),
-                client.getNumero(),
-                client.getComplemento(),
-                client.getFotoInicial(),
                 client.getCreateAt(),
                 client.getUpdateAt());
     }
+
 }

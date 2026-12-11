@@ -6,12 +6,14 @@ import Modal, { ConfirmDialog } from '../components/Modal';
 import { PageHeader, Loading, ErrorState, EmptyState, Field, SearchInput } from '../components/ui';
 import { PlusIcon } from '../components/Icons';
 import AppointmentRow from '../components/AppointmentRow';
-import { SALAS, STATUS } from '../constants';
+import { DateInputBR, TimeInputBR } from '../components/DateTimeInputs';
+import { SALAS, STATUS, calcularDesconto, calcularSinal, sinalPendente } from '../constants';
 import { addMinutes, formatDateLong, formatMoney, formatDuration, todayISO } from '../utils/format';
-import type { Appointment, AppointmentRequest, ISODate, ScheduleStatus, Time, UUID } from '../types';
+import type { Appointment, AppointmentRequest, ISODate, ScheduleStatus, TipoDesconto, Time, UUID } from '../types';
 
 type Period = 'PROXIMOS' | 'HOJE' | 'TODOS';
-type StatusFilter = ScheduleStatus | 'TODOS';
+/** ATIVOS = todos os status, menos cancelado (padrão da agenda). */
+type StatusFilter = ScheduleStatus | 'ATIVOS' | 'SINAL_PENDENTE';
 
 interface AppointmentForm {
   date: ISODate;
@@ -23,9 +25,20 @@ interface AppointmentForm {
   clienteId: UUID;
   profissionalId: UUID;
   offeringIds: UUID[];
+  descontoTipo: TipoDesconto;
+  /** Texto do campo (vazio = sem desconto). */
+  descontoValor: string;
+  sinalExigido: boolean;
+  sinalPago: boolean;
 }
 
-type FormField = Exclude<keyof AppointmentForm, 'offeringIds'>;
+type FormField = Exclude<keyof AppointmentForm, 'offeringIds' | 'sinalExigido' | 'sinalPago'>;
+
+/** Lê o valor do campo de desconto aceitando vírgula decimal. */
+const parseDesconto = (v: string): number | null => {
+  const n = Number(v.replace(',', '.'));
+  return v.trim() && Number.isFinite(n) && n > 0 ? n : null;
+};
 type InputEvent = ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
 
 const PERIODS: [Period, string][] = [
@@ -44,6 +57,10 @@ const emptyForm = (): AppointmentForm => ({
   clienteId: '',
   profissionalId: '',
   offeringIds: [],
+  descontoTipo: 'PERCENTUAL',
+  descontoValor: '',
+  sinalExigido: false,
+  sinalPago: false,
 });
 
 export default function Appointments() {
@@ -51,7 +68,7 @@ export default function Appointments() {
   const notify = useToast();
 
   const [period, setPeriod] = useState<Period>('PROXIMOS');
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('TODOS');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('ATIVOS');
   const [search, setSearch] = useState('');
 
   const [editing, setEditing] = useState<Appointment | 'new' | null>(null);
@@ -77,6 +94,10 @@ export default function Appointments() {
       clienteId: a.cliente?.id ?? '',
       profissionalId: a.profissional?.id ?? '',
       offeringIds: (a.servicos ?? []).map((o) => o.id),
+      descontoTipo: a.descontoTipo ?? 'PERCENTUAL',
+      descontoValor: a.descontoValor ? String(a.descontoValor).replace('.', ',') : '',
+      sinalExigido: !!a.sinalExigido,
+      sinalPago: !!a.sinalPago,
     });
     setEditing(a);
   };
@@ -86,8 +107,9 @@ export default function Appointments() {
   const totalDuration = (ids: UUID[]) =>
     ids.reduce((sum, id) => sum + (data?.offerings.find((o) => o.id === id)?.duracao_min ?? 0), 0);
 
-  const set = (k: FormField) => (e: InputEvent) => {
-    const value = e.target.value;
+  const set = (k: FormField) => (e: InputEvent) => setValue(k, e.target.value);
+
+  function setValue(k: FormField, value: string) {
     setForm((f) => {
       const next = { ...f, [k]: value } as AppointmentForm;
       // Recalcula o horário de término com base na duração total dos serviços.
@@ -97,7 +119,7 @@ export default function Appointments() {
       }
       return next;
     });
-  };
+  }
 
   const toggleOffering = (id: UUID) => {
     setForm((f) => {
@@ -120,6 +142,19 @@ export default function Appointments() {
       notify('O horário de término deve ser depois do início.', 'error');
       return;
     }
+    const desconto = parseDesconto(form.descontoValor);
+    if (form.descontoValor.trim() && desconto === null) {
+      notify('Informe um desconto válido.', 'error');
+      return;
+    }
+    if (desconto !== null && form.descontoTipo === 'PERCENTUAL' && desconto > 100) {
+      notify('O desconto percentual deve ser de no máximo 100%.', 'error');
+      return;
+    }
+    if (desconto !== null && form.descontoTipo === 'VALOR' && desconto > selectedPrice) {
+      notify('O desconto não pode ser maior que o valor dos serviços.', 'error');
+      return;
+    }
     const payload: AppointmentRequest = {
       date: form.date,
       horaInicio: form.horaInicio,
@@ -130,6 +165,10 @@ export default function Appointments() {
       cliente: { id: form.clienteId },
       profissional: { id: form.profissionalId },
       offerings: form.offeringIds.map((id) => ({ id })),
+      descontoTipo: desconto === null ? null : form.descontoTipo,
+      descontoValor: desconto,
+      sinalExigido: form.sinalExigido,
+      sinalPago: form.sinalExigido && form.sinalPago,
     };
     setSaving(true);
     try {
@@ -149,6 +188,16 @@ export default function Appointments() {
     try {
       await appointmentsApi.update(a.id, appointmentToRequest(a, { status: 'CONCLUIDO' }));
       notify('Atendimento concluído ✿');
+      reload();
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    }
+  }
+
+  async function markSinalPago(a: Appointment) {
+    try {
+      await appointmentsApi.update(a.id, appointmentToRequest(a, { sinalPago: true }));
+      notify('Sinal registrado como pago. Horário confirmado ✿');
       reload();
     } catch (err) {
       notify((err as Error).message, 'error');
@@ -175,7 +224,13 @@ export default function Appointments() {
     const q = search.trim().toLowerCase();
     const filtered = (data?.appointments ?? [])
       .filter((a) => (period === 'HOJE' ? a.date === today : period === 'PROXIMOS' ? a.date >= today : true))
-      .filter((a) => statusFilter === 'TODOS' || a.status === statusFilter)
+      .filter((a) =>
+        statusFilter === 'ATIVOS'
+          ? a.status !== 'CANCELADO'
+          : statusFilter === 'SINAL_PENDENTE'
+            ? sinalPendente(a)
+            : a.status === statusFilter
+      )
       .filter(
         (a) =>
           !q ||
@@ -203,6 +258,11 @@ export default function Appointments() {
   ];
   const selectedDuration = selectedOfferings.reduce((s, o) => s + o.duracao_min, 0);
   const selectedPrice = selectedOfferings.reduce((s, o) => s + o.preco, 0);
+  // Sinal já pago fica com o valor registrado; senão, 30% do total atual.
+  const editingPaid = editing && editing !== 'new' && editing.sinalExigido && editing.sinalPago;
+  const descontoPreview = calcularDesconto(selectedPrice, form.descontoTipo, parseDesconto(form.descontoValor));
+  const totalPreview = selectedPrice - descontoPreview;
+  const sinalPreview = editingPaid && form.sinalPago ? editing.sinalValor ?? 0 : calcularSinal(totalPreview);
   const missingSetup =
     !!data && (data.clients.length === 0 || activeProfessionals.length === 0 || activeOfferings.length === 0);
 
@@ -231,10 +291,11 @@ export default function Appointments() {
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
         >
-          <option value="TODOS">Todos os status</option>
+          <option value="ATIVOS">Todos, menos cancelados</option>
           {Object.entries(STATUS).map(([k, v]) => (
             <option key={k} value={k}>{v.label}</option>
           ))}
+          <option value="SINAL_PENDENTE">Aguardando sinal</option>
         </select>
         <SearchInput value={search} onChange={setSearch} placeholder="Cliente, profissional ou serviço…" />
       </div>
@@ -264,6 +325,7 @@ export default function Appointments() {
                     onEdit={() => openEdit(a)}
                     onComplete={() => complete(a)}
                     onCancel={() => setToCancel(a)}
+                    onSinalPago={() => markSinalPago(a)}
                   />
                 ))}
               </div>
@@ -327,6 +389,62 @@ export default function Appointments() {
                 : `${selectedOfferings.length} serviço(s) · ${formatDuration(selectedDuration)} · ${formatMoney(selectedPrice)}`}
             </span>
           </div>
+          <div className="field field-full">
+            <span className="field-label">Desconto</span>
+            <div className="desconto-row">
+              <select
+                className="desconto-tipo"
+                value={form.descontoTipo}
+                onChange={(e) => setForm((f) => ({ ...f, descontoTipo: e.target.value as TipoDesconto }))}
+                aria-label="Tipo de desconto"
+              >
+                <option value="PERCENTUAL">%</option>
+                <option value="VALOR">R$</option>
+              </select>
+              <input
+                inputMode="decimal"
+                value={form.descontoValor}
+                onChange={(e) => setForm((f) => ({ ...f, descontoValor: e.target.value.replace(/[^\d.,]/g, '') }))}
+                placeholder={form.descontoTipo === 'PERCENTUAL' ? 'Ex.: 10' : 'Ex.: 20,00'}
+                aria-label="Valor do desconto"
+              />
+            </div>
+            <span className="field-hint">
+              {descontoPreview > 0
+                ? `Subtotal ${formatMoney(selectedPrice)} − desconto ${formatMoney(descontoPreview)} = total ${formatMoney(totalPreview)}`
+                : 'Opcional. Por exemplo, um desconto para atrair uma cliente nova.'}
+            </span>
+          </div>
+          <div className="field field-full">
+            <div className="sinal-box">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={form.sinalExigido}
+                  onChange={(e) => setForm((f) => ({ ...f, sinalExigido: e.target.checked, sinalPago: e.target.checked && f.sinalPago }))}
+                />
+                <span>Cobrar sinal de 30% para confirmar o horário</span>
+                {form.sinalExigido && <span className="sinal-valor">{formatMoney(sinalPreview)}</span>}
+              </label>
+              {form.sinalExigido && (
+                <label className="sinal-sub">
+                  <input
+                    type="checkbox"
+                    checked={form.sinalPago}
+                    onChange={(e) => setForm((f) => ({ ...f, sinalPago: e.target.checked }))}
+                  />
+                  <span>Sinal já foi pago</span>
+                </label>
+              )}
+              <span className="field-hint">
+                {!form.sinalExigido
+                  ? 'Opcional. Use para evitar faltas e golpes: o horário só fica confirmado quando o sinal é pago.'
+                  : editingPaid && form.sinalPago
+                    ? 'Valor registrado no pagamento; não muda se os serviços mudarem.'
+                    : 'Calculado sobre o total dos serviços, já com o desconto.'}
+              </span>
+            </div>
+          </div>
           <Field label="Profissional" required>
             <select value={form.profissionalId} onChange={set('profissionalId')} required>
               <option value="">Selecione…</option>
@@ -343,14 +461,14 @@ export default function Appointments() {
             </select>
           </Field>
           <Field label="Data" required>
-            <input type="date" value={form.date} onChange={set('date')} required />
+            <DateInputBR value={form.date} onChange={(v) => setValue('date', v)} required />
           </Field>
           <div className="field-pair">
             <Field label="Início" required>
-              <input type="time" value={form.horaInicio} onChange={set('horaInicio')} required />
+              <TimeInputBR value={form.horaInicio} onChange={(v) => setValue('horaInicio', v)} required />
             </Field>
             <Field label="Fim" required>
-              <input type="time" value={form.horaFim} onChange={set('horaFim')} required />
+              <TimeInputBR value={form.horaFim} onChange={(v) => setValue('horaFim', v)} required />
             </Field>
           </div>
           {editing !== 'new' && (

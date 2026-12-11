@@ -185,6 +185,7 @@ a { color: inherit; }
 .badge-pink { background: var(--pink-100); color: var(--pink-700); }
 .badge-green { background: #d1fae5; color: #047857; }
 .badge-gray { background: #f1edf0; color: #6b5a64; }
+.badge-amber { background: #fef3c7; color: #92400e; }
 
 .toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -266,9 +267,10 @@ a { color: inherit; }
 .upcoming-date { display: block; padding: 10px 18px 0 22px; font-size: 12px; font-weight: 600; color: var(--pink-600); text-transform: uppercase; letter-spacing: 0.04em; }
 
 /* ============ Dashboard ============ */
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
 .stat { padding: 20px; display: flex; flex-direction: column; gap: 4px; }
-.stat-value { font-size: 28px; font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.stat-value { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.stat-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 
 /* ============ Estados ============ */
@@ -336,7 +338,7 @@ a { color: inherit; }
 .field-hint { font-size: 12px; color: var(--muted); }
 .form-section { font-size: 13px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--pink-600); margin-top: 6px; }
 
-.field input:not([type='checkbox']):not([type='file']),
+.field input:not([type='checkbox']),
 .field select,
 .field textarea {
   width: 100%;
@@ -352,31 +354,6 @@ a { color: inherit; }
   box-shadow: 0 0 0 3px var(--pink-100);
 }
 .field textarea { resize: vertical; }
-.field input[type='file'] { font-size: 13px; }
-.field input[type='file']::file-selector-button {
-  margin-right: 10px;
-  padding: 7px 14px;
-  border: none;
-  border-radius: 999px;
-  background: var(--pink-100);
-  color: var(--pink-700);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.photo-picker { display: flex; align-items: center; gap: 16px; }
-.photo-preview {
-  width: 76px; height: 76px; flex-shrink: 0;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--pink-100), var(--pink-300));
-  color: var(--pink-800);
-  font-size: 22px; font-weight: 700;
-  border: 3px solid #fff;
-  box-shadow: 0 0 0 2px var(--pink-200);
-}
-.photo-preview img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ============ Toasts ============ */
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 100; display: flex; flex-direction: column; gap: 8px; }
@@ -426,6 +403,8 @@ a { color: inherit; }
 /* ============ Responsivo ============ */
 @media (max-width: 1024px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
+  /* Com número ímpar de cards, o último ocupa a linha inteira. */
+  .stats > :last-child:nth-child(odd) { grid-column: 1 / -1; }
   .dash-grid { grid-template-columns: 1fr; }
   .hide-md { display: none; }
 }
@@ -464,3 +443,43 @@ a { color: inherit; }
 .check-item-on { border-color: var(--pink-300); background: var(--pink-50); }
 .check-item input { accent-color: var(--primary); }
 .check-item-name { flex: 1; min-width: 0; font-weight: 500; }
+
+/* ---------- Sinal ---------- */
+.sinal-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--pink-100);
+  border-radius: 12px;
+  background: var(--pink-50);
+}
+.sinal-box label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.sinal-box input[type='checkbox'] { accent-color: var(--primary); }
+.sinal-box .sinal-valor { margin-left: auto; font-weight: 600; }
+.sinal-box .sinal-sub { padding-left: 24px; }
+.icon-btn-warning { color: #92400e; }
+.icon-btn-warning:hover { background: #fef3c7; }
+
+/* ---------- Desconto ---------- */
+.desconto-row { display: grid; grid-template-columns: 80px 1fr; gap: 8px; }
+
+/* ---------- Data no padrão brasileiro ---------- */
+.date-br { position: relative; display: flex; align-items: center; }
+.date-br input:not(.date-br-picker) { padding-right: 40px; }
+.date-br-btn {
+  position: absolute; right: 6px;
+  display: grid; place-items: center;
+  width: 30px; height: 30px;
+  border: 0; border-radius: 8px;
+  background: transparent; color: var(--pink-700);
+  cursor: pointer;
+}
+.date-br-btn:hover { background: var(--pink-50); }
+.date-br-btn svg { width: 18px; height: 18px; }
+/* Input nativo só para abrir o calendário; fica invisível sob o botão. */
+.field .date-br .date-br-picker {
+  position: absolute; right: 6px; bottom: 0;
+  width: 30px; height: 0;
+  padding: 0; border: 0; opacity: 0; pointer-events: none;
+}

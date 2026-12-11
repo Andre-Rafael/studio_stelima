@@ -11,6 +11,7 @@ import estetica.stelima.model.Client;
 import estetica.stelima.model.Offering;
 import estetica.stelima.model.Professional;
 import estetica.stelima.model.enums.ScheduleStatus;
+import estetica.stelima.model.enums.TipoDesconto;
 
 public record AppointmentRequestDTO(
     Date date,
@@ -21,7 +22,11 @@ public record AppointmentRequestDTO(
     UUID salaId,
     Client cliente,
     Professional profissional,
-    List<Offering> offerings
+    List<Offering> offerings,
+    TipoDesconto descontoTipo,
+    Double descontoValor,
+    Boolean sinalExigido,
+    Boolean sinalPago
 ) {
 
     public Appointment toEntity() {
@@ -40,6 +45,10 @@ public record AppointmentRequestDTO(
         agendamento.setCliente(cliente);
         agendamento.setProfissional(profissional);
         agendamento.setOfferings(offerings == null ? new ArrayList<>() : new ArrayList<>(offerings));
+        agendamento.setDescontoTipo(descontoTipo);
+        agendamento.setDescontoValor(descontoValor);
+        agendamento.setSinalExigido(Boolean.TRUE.equals(sinalExigido));
+        agendamento.setSinalPago(Boolean.TRUE.equals(sinalPago));
     }
     
 }
