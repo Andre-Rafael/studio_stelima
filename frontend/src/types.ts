@@ -25,12 +25,6 @@ export interface Client {
   email: string | null;
   cpf: string;
   birthDate: ISODate | null;
-  cep: string;
-  endereco: string;
-  bairro: string;
-  numero: string;
-  complemento: string;
-  fotoInicial: string | null;
   createAt: string | null;
   updateAt: string | null;
 }
@@ -45,11 +39,6 @@ export interface ClientRequest {
   email: string;
   cpf: string;
   birthDate: ISODate;
-  cep: string;
-  endereco: string;
-  bairro: string;
-  numero: string;
-  complemento: string;
 }
 
 /* ---------- Profissionais ---------- */
@@ -110,6 +99,8 @@ export interface OfferingRequest {
 
 /* ---------- Agendamentos ---------- */
 
+export type TipoDesconto = 'PERCENTUAL' | 'VALOR';
+
 /** AppointmentResponseDTO */
 export interface Appointment {
   id: UUID;
@@ -122,6 +113,21 @@ export interface Appointment {
   cliente: ClientSummary | null;
   profissional: ProfessionalSummary | null;
   servicos: Offering[];
+  /** Desconto opcional: tipo e valor informados (null = sem desconto). */
+  descontoTipo: TipoDesconto | null;
+  descontoValor: number | null;
+  /** Soma dos preços dos serviços. */
+  subtotal: number;
+  /** Desconto em reais. */
+  valorDesconto: number;
+  /** Subtotal menos desconto. */
+  valorTotal: number;
+  /** Sinal: pagamento antecipado de 30% do total para confirmar o horário. */
+  sinalExigido: boolean;
+  /** Valor do sinal; congelado depois de pago. */
+  sinalValor: number | null;
+  sinalPago: boolean;
+  sinalPagoEm: string | null;
   criadoEm: string | null;
   atualizadoEm: string | null;
 }
@@ -137,6 +143,10 @@ export interface AppointmentRequest {
   cliente: { id: UUID | undefined };
   profissional: { id: UUID | undefined };
   offerings: { id: UUID }[];
+  descontoTipo: TipoDesconto | null;
+  descontoValor: number | null;
+  sinalExigido: boolean;
+  sinalPago: boolean;
 }
 
 /* ---------- Anamnese ---------- */
@@ -190,4 +200,4 @@ export interface AnamneseFormRequest {
 
 /* ---------- UI ---------- */
 
-export type Tone = 'pink' | 'green' | 'gray';
+export type Tone = 'pink' | 'green' | 'gray' | 'amber';

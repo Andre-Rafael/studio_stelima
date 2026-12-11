@@ -15,22 +15,13 @@ import type {
   UUID,
 } from '../types';
 
-/* ---------- Clientes (/client) — multipart com foto ---------- */
-
-function clientFormData(data: ClientRequest, file: File): FormData {
-  const fd = new FormData();
-  fd.append('cliente', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  fd.append('file', file);
-  return fd;
-}
+/* ---------- Clientes (/client) ---------- */
 
 export const clientsApi = {
   list: () => request<Client[]>('/client'),
   get: (id: UUID) => request<Client>(`/client/${id}`),
-  create: (data: ClientRequest, file: File) =>
-    request<Client>('/client', { method: 'POST', body: clientFormData(data, file) }),
-  update: (id: UUID, data: ClientRequest, file: File) =>
-    request<Client>(`/client/${id}`, { method: 'PUT', body: clientFormData(data, file) }),
+  create: (data: ClientRequest) => request<Client>('/client', { method: 'POST', body: data }),
+  update: (id: UUID, data: ClientRequest) => request<Client>(`/client/${id}`, { method: 'PUT', body: data }),
   remove: (id: UUID) => request<void>(`/client/${id}`, { method: 'DELETE' }),
 };
 
@@ -100,6 +91,10 @@ export function appointmentToRequest(a: Appointment, overrides: Partial<Appointm
     cliente: { id: a.cliente?.id },
     profissional: { id: a.profissional?.id },
     offerings: (a.servicos ?? []).map((o) => ({ id: o.id })),
+    descontoTipo: a.descontoTipo ?? null,
+    descontoValor: a.descontoValor ?? null,
+    sinalExigido: !!a.sinalExigido,
+    sinalPago: !!a.sinalPago,
     ...overrides,
   };
 }

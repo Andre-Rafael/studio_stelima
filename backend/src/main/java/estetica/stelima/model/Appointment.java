@@ -11,6 +11,7 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import estetica.stelima.model.enums.ScheduleStatus;
+import estetica.stelima.model.enums.TipoDesconto;
 import jakarta.persistence.*;
 
 @Entity
@@ -61,6 +62,31 @@ public class Appointment implements Serializable {
         inverseJoinColumns = @JoinColumn(name = "SERVICO_ID", nullable = false)
     )
     private List<Offering> offerings = new ArrayList<>();
+
+    /**
+     * Sinal: pagamento antecipado (percentual fixo do total dos servicos) para
+     * confirmar o horario. Colunas anulaveis para que o ddl-auto=update consiga
+     * adiciona-las em bancos SQLite existentes; null equivale a false.
+     */
+    /** Desconto opcional sobre o subtotal dos servicos. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "DESCONTO_TIPO")
+    private TipoDesconto descontoTipo;
+
+    @Column(name = "DESCONTO_VALOR")
+    private Double descontoValor;
+
+    @Column(name = "SINAL_EXIGIDO")
+    private Boolean sinalExigido;
+
+    @Column(name = "SINAL_VALOR")
+    private Double sinalValor;
+
+    @Column(name = "SINAL_PAGO")
+    private Boolean sinalPago;
+
+    @Column(name = "SINAL_PAGO_EM")
+    private LocalDateTime sinalPagoEm;
 
     public Appointment(){
 
@@ -160,6 +186,54 @@ public class Appointment implements Serializable {
 
     public void setOfferings(List<Offering> servicos) {
         this.offerings = servicos;
+    }
+
+    public TipoDesconto getDescontoTipo() {
+        return descontoTipo;
+    }
+
+    public void setDescontoTipo(TipoDesconto descontoTipo) {
+        this.descontoTipo = descontoTipo;
+    }
+
+    public Double getDescontoValor() {
+        return descontoValor;
+    }
+
+    public void setDescontoValor(Double descontoValor) {
+        this.descontoValor = descontoValor;
+    }
+
+    public boolean isSinalExigido() {
+        return Boolean.TRUE.equals(sinalExigido);
+    }
+
+    public void setSinalExigido(Boolean sinalExigido) {
+        this.sinalExigido = sinalExigido;
+    }
+
+    public Double getSinalValor() {
+        return sinalValor;
+    }
+
+    public void setSinalValor(Double sinalValor) {
+        this.sinalValor = sinalValor;
+    }
+
+    public boolean isSinalPago() {
+        return Boolean.TRUE.equals(sinalPago);
+    }
+
+    public void setSinalPago(Boolean sinalPago) {
+        this.sinalPago = sinalPago;
+    }
+
+    public LocalDateTime getSinalPagoEm() {
+        return sinalPagoEm;
+    }
+
+    public void setSinalPagoEm(LocalDateTime sinalPagoEm) {
+        this.sinalPagoEm = sinalPagoEm;
     }
 
     @Override

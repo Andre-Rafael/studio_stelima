@@ -1,6 +1,9 @@
 package estetica.stelima.service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -15,10 +18,14 @@ import estetica.stelima.model.Client;
 import estetica.stelima.model.Offering;
 import estetica.stelima.model.Professional;
 import estetica.stelima.model.enums.ScheduleStatus;
+import estetica.stelima.model.enums.TipoDesconto;
 import estetica.stelima.repository.AppointmentRepository;
 
 @Service
 public class AppointmentService {
+
+    /** Percentual fixo do sinal sobre o total dos servicos do agendamento. */
+    public static final BigDecimal SINAL_PERCENTUAL = new BigDecimal("0.30");
 
     @Autowired
     AppointmentRepository appointmentRepository;
@@ -64,11 +71,78 @@ public class AppointmentService {
         return resolved;
     }
 
+    /** Sinal = percentual fixo sobre o total ja com desconto. */
+    static double calcularSinal(Appointment appointment) {
+        return AppointmentPricing.total(appointment)
+                .multiply(SINAL_PERCENTUAL)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
+    }
+
+    /**
+     * Valida e normaliza o desconto pedido e o grava em {@code target}.
+     * Desconto vazio ou zero e removido; percentual vai de 0 a 100 e valor
+     * fixo nao pode passar do subtotal dos servicos.
+     */
+    private void aplicarDesconto(Appointment target, TipoDesconto tipo, Double valor) {
+        if (tipo == null || valor == null || valor == 0) {
+            target.setDescontoTipo(null);
+            target.setDescontoValor(null);
+            return;
+        }
+        if (valor < 0) {
+            throw new RuntimeException("O desconto nao pode ser negativo.");
+        }
+        if (tipo == TipoDesconto.PERCENTUAL && valor > 100) {
+            throw new RuntimeException("O desconto percentual deve ser de no maximo 100%.");
+        }
+        if (tipo == TipoDesconto.VALOR
+                && BigDecimal.valueOf(valor).compareTo(AppointmentPricing.subtotal(target.getOfferings())) > 0) {
+            throw new RuntimeException("O desconto nao pode ser maior que o valor dos servicos.");
+        }
+        target.setDescontoTipo(tipo);
+        target.setDescontoValor(BigDecimal.valueOf(valor).setScale(2, RoundingMode.HALF_UP).doubleValue());
+    }
+
+    /**
+     * Aplica o sinal pedido em {@code requested} ao agendamento {@code target}
+     * (que ja tem os servicos resolvidos). Enquanto o sinal nao foi pago, o
+     * valor acompanha os servicos; depois de pago, o valor e a data ficam
+     * congelados, para que mudar precos ou servicos nao altere o que a cliente
+     * de fato pagou.
+     */
+    private void aplicarSinal(Appointment target, Appointment requested) {
+        if (!requested.isSinalExigido()) {
+            target.setSinalExigido(false);
+            target.setSinalValor(null);
+            target.setSinalPago(false);
+            target.setSinalPagoEm(null);
+            return;
+        }
+        boolean jaPago = target.isSinalExigido() && target.isSinalPago() && target.getSinalPagoEm() != null;
+        target.setSinalExigido(true);
+        if (requested.isSinalPago()) {
+            if (!jaPago) {
+                target.setSinalValor(calcularSinal(target));
+                target.setSinalPagoEm(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
+            }
+            target.setSinalPago(true);
+        } else {
+            target.setSinalValor(calcularSinal(target));
+            target.setSinalPago(false);
+            target.setSinalPagoEm(null);
+        }
+    }
+
     public void createAppointment(Appointment appointment) {
         if (!checkExistDependencies(appointment)) {
             throw new RuntimeException("Client or professional not found with id: " + appointment.getCliente().getId());
         }
         appointment.setOfferings(resolveOfferings(appointment.getOfferings()));
+        aplicarDesconto(appointment, appointment.getDescontoTipo(), appointment.getDescontoValor());
+        // Novo agendamento: o pedido e o proprio alvo (ainda sem data de pagamento).
+        appointment.setSinalPagoEm(null);
+        aplicarSinal(appointment, appointment);
         appointment.setCriadoEm(LocalDateTime.now());
         appointment.setAtualizadoEm(LocalDateTime.now());
         appointmentRepository.save(appointment);
@@ -86,6 +160,8 @@ public class AppointmentService {
             agendamentoFound.setCliente(appointment.getCliente());
             agendamentoFound.setProfissional(appointment.getProfissional());
             agendamentoFound.setOfferings(resolveOfferings(appointment.getOfferings()));
+            aplicarDesconto(agendamentoFound, appointment.getDescontoTipo(), appointment.getDescontoValor());
+            aplicarSinal(agendamentoFound, appointment);
             agendamentoFound.setAtualizadoEm(LocalDateTime.now());
 
             return appointmentRepository.save(agendamentoFound);

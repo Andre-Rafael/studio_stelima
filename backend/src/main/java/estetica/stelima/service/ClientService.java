@@ -41,12 +41,7 @@ public class ClientService {
             clientFound.setEmail(client.getEmail());
             clientFound.setCpf(client.getCpf());
             clientFound.setBirthDate(client.getBirthDate());
-            clientFound.setCep(client.getCep());
-            clientFound.setEndereco(client.getEndereco());
-            clientFound.setBairro(client.getBairro());
-            clientFound.setNumero(client.getNumero());
-            clientFound.setComplemento(client.getComplemento());
-            clientFound.setFotoInicial(client.getFotoInicial());
+            // Endereco nao e mais editado: o valor ja salvo e mantido.
             clientFound.setUpdateAt(LocalDateTime.now());
 
             return clientRepository.save(clientFound);

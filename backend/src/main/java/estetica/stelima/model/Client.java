@@ -39,23 +39,25 @@ public class Client implements Serializable {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private Date birthDate;
 
+    /*
+     * Endereco: deixou de ser pedido e exibido (nao esta mais na API).
+     * As colunas continuam no banco para preservar os enderecos ja salvos;
+     * como sao NOT NULL, clientes novas gravam texto vazio.
+     */
     @Column(name = "CEP", nullable = false)
-    private String cep;
+    private String cep = "";
 
     @Column(name = "ENDERECO", nullable = false)
-    private String endereco;
+    private String endereco = "";
 
     @Column(name = "BAIRRO", nullable = false)
-    private String bairro;
+    private String bairro = "";
 
     @Column(name = "NUMERO", nullable = false)
-    private String numero;
+    private String numero = "";
 
     @Column(name = "COMPLEMENTO", nullable = false)
-    private String complemento;
-
-    @Column(name = "INITIAL_PHOTO", nullable = false)
-    private String fotoInicial;
+    private String complemento = "";
 
     @Column(name = "CREATE_AT", nullable = false)
     private LocalDateTime createAt;
@@ -158,14 +160,6 @@ public class Client implements Serializable {
         this.complemento = complemento;
     }
 
-    public String getFotoInicial() {
-        return fotoInicial;
-    }
-
-    public void setFotoInicial(String foto_inicial) {
-        this.fotoInicial = foto_inicial;
-    }
-
     public LocalDateTime getCreateAt() {
         return createAt;
     }
@@ -197,7 +191,6 @@ public class Client implements Serializable {
         result = prime * result + ((bairro == null) ? 0 : bairro.hashCode());
         result = prime * result + ((numero == null) ? 0 : numero.hashCode());
         result = prime * result + ((complemento == null) ? 0 : complemento.hashCode());
-        result = prime * result + ((fotoInicial == null) ? 0 : fotoInicial.hashCode());
         result = prime * result + ((createAt == null) ? 0 : createAt.hashCode());
         result = prime * result + ((updateAt == null) ? 0 : updateAt.hashCode());
         return result;
@@ -266,11 +259,6 @@ public class Client implements Serializable {
             if (other.complemento != null)
                 return false;
         } else if (!complemento.equals(other.complemento))
-            return false;
-        if (fotoInicial == null) {
-            if (other.fotoInicial != null)
-                return false;
-        } else if (!fotoInicial.equals(other.fotoInicial))
             return false;
         if (createAt == null) {
             if (other.createAt != null)

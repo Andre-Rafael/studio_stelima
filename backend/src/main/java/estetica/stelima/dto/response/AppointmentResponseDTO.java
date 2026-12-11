@@ -12,6 +12,8 @@ import estetica.stelima.dto.summary.ClientSummaryDTO;
 import estetica.stelima.dto.summary.ProfessionalSummaryDTO;
 import estetica.stelima.model.Appointment;
 import estetica.stelima.model.enums.ScheduleStatus;
+import estetica.stelima.model.enums.TipoDesconto;
+import estetica.stelima.service.AppointmentPricing;
 
 /**
  * Representacao de um agendamento devolvida pela API.
@@ -27,6 +29,18 @@ public record AppointmentResponseDTO(
         ClientSummaryDTO cliente,
         ProfessionalSummaryDTO profissional,
         List<OfferingResponseDTO> servicos,
+        TipoDesconto descontoTipo,
+        Double descontoValor,
+        /** Soma dos precos dos servicos. */
+        double subtotal,
+        /** Desconto em reais. */
+        double valorDesconto,
+        /** Subtotal menos desconto. */
+        double valorTotal,
+        boolean sinalExigido,
+        Double sinalValor,
+        boolean sinalPago,
+        LocalDateTime sinalPagoEm,
         LocalDateTime criadoEm,
         LocalDateTime atualizadoEm) {
 
@@ -46,6 +60,15 @@ public record AppointmentResponseDTO(
                 ProfessionalSummaryDTO.fromEntity(agendamento.getProfissional()),
                 agendamento.getOfferings() == null ? List.of()
                         : agendamento.getOfferings().stream().map(OfferingResponseDTO::fromEntity).toList(),
+                agendamento.getDescontoTipo(),
+                agendamento.getDescontoValor(),
+                AppointmentPricing.subtotal(agendamento).doubleValue(),
+                AppointmentPricing.desconto(agendamento).doubleValue(),
+                AppointmentPricing.total(agendamento).doubleValue(),
+                agendamento.isSinalExigido(),
+                agendamento.getSinalValor(),
+                agendamento.isSinalPago(),
+                agendamento.getSinalPagoEm(),
                 agendamento.getCriadoEm(),
                 agendamento.getAtualizadoEm());
     }

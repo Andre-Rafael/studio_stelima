@@ -27,13 +27,27 @@ export default function Dashboard() {
   const month = today.slice(0, 7);
   const revenue = appts
     .filter((a) => a.status === 'CONCLUIDO' && a.date?.startsWith(month))
-    .reduce((sum, a) => sum + (a.servicos ?? []).reduce((s, o) => s + o.preco, 0), 0);
+    .reduce((sum, a) => sum + (a.valorTotal ?? 0), 0);
 
-  const stats: { label: string; value: string | number }[] = [
+  // Previsão a receber: agendamentos do mês ainda em aberto. O sinal já pago
+  // não entra, porque esse dinheiro já foi recebido.
+  const openThisMonth = appts.filter((a) => a.status === 'AGENDADO' && a.date?.startsWith(month));
+  const expected = openThisMonth.reduce(
+    (sum, a) => sum + Math.max((a.valorTotal ?? 0) - (a.sinalPago ? (a.sinalValor ?? 0) : 0), 0),
+    0
+  );
+
+  const stats: { label: string; value: string | number; note?: string; title?: string }[] = [
     { label: 'Atendimentos hoje', value: todays.length },
     { label: 'Próximos agendados', value: appts.filter((a) => a.date >= today && a.status === 'AGENDADO').length },
     { label: 'Clientes', value: data?.clients.length ?? 0 },
     { label: 'Faturado no mês', value: formatMoney(revenue) },
+    {
+      label: 'Previsão a receber',
+      value: formatMoney(expected),
+      note: `${openThisMonth.length} em aberto no mês`,
+      title: 'Soma dos agendamentos do mês ainda em aberto, já com desconto. Sinais já pagos não entram, pois já foram recebidos.',
+    },
   ];
 
   return (
@@ -55,9 +69,10 @@ export default function Dashboard() {
         <>
           <div className="stats">
             {stats.map((s) => (
-              <div key={s.label} className="card stat">
+              <div key={s.label} className="card stat" title={s.title}>
                 <span className="stat-value">{s.value}</span>
                 <span className="muted">{s.label}</span>
+                {s.note && <span className="stat-note">{s.note}</span>}
               </div>
             ))}
           </div>

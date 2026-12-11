@@ -78,8 +78,6 @@ export const maskPhone: Mask = (v) => {
   return d.replace(/(\d{2})(\d)/, '($1) $2').replace(/(\d{5})(\d)/, '$1-$2');
 };
 
-export const maskCEP: Mask = (v) => digits(v).slice(0, 8).replace(/(\d{5})(\d)/, '$1-$2');
-
 export function initials(name: Maybe<string>): string {
   return (name ?? '?')
     .trim()
