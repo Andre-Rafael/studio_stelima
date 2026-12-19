@@ -6,6 +6,9 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:sqlite:/app/data/stelima.db
       FILE_UPLOADDIR: /app/data/uploads
+      # Sem APP_AUTH_PASSWORD no .env, a senha temporária aparece no log do backend
+      APP_AUTH_USERNAME: ${APP_AUTH_USERNAME:-admin}
+      APP_AUTH_PASSWORD: ${APP_AUTH_PASSWORD:-}
     volumes:
       - stelima-data:/app/data
     ports:

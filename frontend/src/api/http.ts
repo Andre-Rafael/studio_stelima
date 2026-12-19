@@ -7,17 +7,37 @@ export interface RequestOptions {
   body?: unknown;
 }
 
+/** Erro HTTP com o status e a mensagem do backend (sem o prefixo "Erro 401:"). */
+export class HttpError extends Error {
+  readonly status: number;
+  readonly detail: string;
+
+  constructor(message: string, status: number, detail = message) {
+    super(message);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+// Chamado quando a API responde 401 (sessão expirou): o AuthProvider volta para a tela de login.
+let unauthorizedHandler: (() => void) | null = null;
+export function onUnauthorized(handler: (() => void) | null) {
+  unauthorizedHandler = handler;
+}
+
 /**
  * Wrapper simples sobre fetch: serializa JSON, trata FormData
  * e transforma respostas de erro em exceções legíveis.
  */
 export async function request<T = unknown>(path: string, { method = 'GET', body }: RequestOptions = {}): Promise<T> {
   const isForm = body instanceof FormData;
-  const options: RequestInit = { method };
+  // X-Requested-With: o backend recusa alterações sem ele (proteção contra CSRF)
+  const headers: Record<string, string> = { 'X-Requested-With': 'XMLHttpRequest' };
+  const options: RequestInit = { method, headers, credentials: 'same-origin' };
 
   if (body !== undefined) {
     options.body = isForm ? body : JSON.stringify(body);
-    if (!isForm) options.headers = { 'Content-Type': 'application/json' };
+    if (!isForm) headers['Content-Type'] = 'application/json';
   }
 
   let res: Response;
@@ -25,6 +45,11 @@ export async function request<T = unknown>(path: string, { method = 'GET', body 
     res = await fetch(BASE_URL + path, options);
   } catch {
     throw new Error('Não foi possível conectar ao servidor. O backend está rodando?');
+  }
+
+  if (res.status === 401 && !path.startsWith('/auth/')) {
+    unauthorizedHandler?.();
+    throw new HttpError('Sua sessão expirou. Entre de novo.', 401);
   }
 
   const text = await res.text();
@@ -37,7 +62,7 @@ export async function request<T = unknown>(path: string, { method = 'GET', body 
     } catch {
       /* resposta não é JSON */
     }
-    throw new Error(`Erro ${res.status}${message ? `: ${message}` : ''}`);
+    throw new HttpError(`Erro ${res.status}${message ? `: ${message}` : ''}`, res.status, message);
   }
 
   if (!text) return null as T;
