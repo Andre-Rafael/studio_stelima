@@ -4,6 +4,8 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,6 +20,8 @@ import estetica.stelima.repository.ClientRepository;
 @Service
 public class ClientService {
 
+    private static final Logger log = LoggerFactory.getLogger(ClientService.class);
+
     @Autowired
     ClientRepository clientRepository;
 
@@ -31,6 +35,7 @@ public class ClientService {
         client.setCreateAt(LocalDateTime.now());
         client.setUpdateAt(LocalDateTime.now());
         clientRepository.save(client);
+        log.info("Cliente criado: {}", client.getId());
     }
 
     public Client updateClient(Client client) {
@@ -43,6 +48,7 @@ public class ClientService {
             clientFound.setBirthDate(client.getBirthDate());
             // Endereco nao e mais editado: o valor ja salvo e mantido.
             clientFound.setUpdateAt(LocalDateTime.now());
+            log.info("Cliente atualizado: {}", clientFound.getId());
 
             return clientRepository.save(clientFound);
         } else {
@@ -63,6 +69,7 @@ public class ClientService {
             // Fichas de anamnese sao dados de saude da cliente: saem junto com ela.
             anamneseFormRepository.deleteAll(anamneseFormRepository.findByClienteIdOrderByCriadoEmDesc(id));
             clientRepository.delete(clientFound);
+            log.info("Cliente removido (com as fichas de anamnese): {}", id);
         } else {
             throw new RuntimeException("Client not found with id: " + id);
         }

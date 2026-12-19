@@ -1,11 +1,13 @@
-import { request } from './http';
+import { BASE_URL, request } from './http';
 import type {
   AnamneseForm,
   AnamneseFormRequest,
   AnamneseQuestion,
   AnamneseQuestionRequest,
   Appointment,
+  AppointmentPhoto,
   AppointmentRequest,
+  FotoTipo,
   Client,
   ClientRequest,
   Offering,
@@ -17,7 +19,9 @@ import type {
 
 /* ---------- Login (/auth) ---------- */
 export interface AuthUser {
+  id: UUID;
   username: string;
+  nome: string;
 }
 
 export const authApi = {
@@ -25,6 +29,24 @@ export const authApi = {
   login: (username: string, password: string, remember: boolean) =>
     request<AuthUser>('/auth/login', { method: 'POST', body: { username, password, remember } }),
   logout: () => request<null>('/auth/logout', { method: 'POST' }),
+};
+
+/* ---------- Usuários (/usuarios) ---------- */
+export interface AppUser extends AuthUser {
+  criadoEm: string;
+}
+
+export interface UserCreateRequest {
+  username: string;
+  nome: string;
+  senha: string;
+}
+
+export const usersApi = {
+  list: () => request<AppUser[]>('/usuarios'),
+  create: (data: UserCreateRequest) => request<AppUser>('/usuarios', { method: 'POST', body: data }),
+  changeMyPassword: (senhaAtual: string, novaSenha: string) =>
+    request<null>('/usuarios/me/senha', { method: 'PUT', body: { senhaAtual, novaSenha } }),
 };
 
 /* ---------- Clientes (/client) ---------- */
@@ -69,6 +91,22 @@ export const appointmentsApi = {
   cancel: (id: UUID) => request<void>(`/agendamento/${id}`, { method: 'DELETE' }),
 };
 
+/* ---------- Fotos de antes e depois (/agendamento/{id}/fotos) ---------- */
+
+export const photosApi = {
+  list: (appointmentId: UUID) => request<AppointmentPhoto[]>(`/agendamento/${appointmentId}/fotos`),
+  upload: (appointmentId: UUID, file: Blob, tipo: FotoTipo, descricao?: string) => {
+    const fd = new FormData();
+    fd.append('file', file, 'foto.jpg');
+    fd.append('tipo', tipo);
+    if (descricao?.trim()) fd.append('descricao', descricao.trim());
+    return request<AppointmentPhoto>(`/agendamento/${appointmentId}/fotos`, { method: 'POST', body: fd });
+  },
+  remove: (photoId: UUID) => request<void>(`/agendamento/fotos/${photoId}`, { method: 'DELETE' }),
+  /** URL da imagem, para usar em <img src>. */
+  fileUrl: (photoId: UUID) => `${BASE_URL}/agendamento/fotos/${photoId}/arquivo`,
+};
+
 /* ---------- Anamnese (/anamnese) ---------- */
 
 export const anamneseQuestionsApi = {
@@ -107,6 +145,7 @@ export function appointmentToRequest(a: Appointment, overrides: Partial<Appointm
     descontoValor: a.descontoValor ?? null,
     sinalExigido: !!a.sinalExigido,
     sinalPago: !!a.sinalPago,
+    formaPagamento: a.formaPagamento ?? null,
     ...overrides,
   };
 }

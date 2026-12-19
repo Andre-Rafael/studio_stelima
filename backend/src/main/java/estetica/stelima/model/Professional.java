@@ -7,9 +7,16 @@ import java.util.UUID;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.TenantId;
+
 @Entity
 @Table(name = "PROFISSIONAL")
 public class Professional implements Serializable {
+
+    /** Usuario dono do registro: o Hibernate preenche ao salvar e filtra toda consulta por ele. */
+    @TenantId
+    @Column(name = "OWNER_ID", length = 36, updatable = false)
+    private String ownerId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

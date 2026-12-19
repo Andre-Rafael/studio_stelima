@@ -3,21 +3,35 @@ package estetica.stelima.model;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
+import estetica.stelima.model.enums.FotoTipo;
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.TenantId;
 
 @Entity
 @Table(name = "PHOTOS_APPOINTMENT")
 public class PhotosAppointment {
     
+    /** Usuario dono do registro: o Hibernate preenche ao salvar e filtra toda consulta por ele. */
+    @TenantId
+    @Column(name = "OWNER_ID", length = 36, updatable = false)
+    private String ownerId;
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** Nome do arquivo dentro da pasta de uploads (nao e uma URL publica). */
     @Column(name = "PHOTO_URL", nullable = false)
     private String photoUrl;
 
     @Column(name = "DESCRIPTION")
     private String description;
+
+    /** Antes ou depois do procedimento (nulo em fotos antigas). */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "TIPO")
+    private FotoTipo tipo;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -52,6 +66,14 @@ public class PhotosAppointment {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public FotoTipo getTipo() {
+        return tipo;
+    }
+
+    public void setTipo(FotoTipo tipo) {
+        this.tipo = tipo;
     }
 
     public LocalDateTime getCreatedAt() {

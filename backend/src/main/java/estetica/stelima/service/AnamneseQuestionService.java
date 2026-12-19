@@ -10,6 +10,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,8 @@ import estetica.stelima.repository.AnamneseQuestionRepository;
 
 @Service
 public class AnamneseQuestionService {
+
+    private static final Logger log = LoggerFactory.getLogger(AnamneseQuestionService.class);
 
     @Autowired
     AnamneseQuestionRepository questionRepository;
@@ -67,7 +71,9 @@ public class AnamneseQuestionService {
         question.setOrdem(nextOrder);
         question.setCriadoEm(LocalDateTime.now());
         question.setAtualizadoEm(LocalDateTime.now());
-        return questionRepository.save(question);
+        AnamneseQuestion saved = questionRepository.save(question);
+        log.info("Pergunta de anamnese criada: {}", saved.getId());
+        return saved;
     }
 
     /**
@@ -95,6 +101,7 @@ public class AnamneseQuestionService {
         found.setAtiva(false);
         found.setAtualizadoEm(LocalDateTime.now());
         questionRepository.save(found);
+        log.info("Pergunta de anamnese desativada: {}", id);
     }
 
     /**

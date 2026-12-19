@@ -6,7 +6,9 @@ import Clients from './pages/Clients';
 import Professionals from './pages/Professionals';
 import Offerings from './pages/Offerings';
 import AnamneseQuestions from './pages/AnamneseQuestions';
+import Reports from './pages/Reports';
 import Login from './pages/Login';
+import Users from './pages/Users';
 import { useAuth } from './auth/AuthProvider';
 import { ErrorState, Loading } from './components/ui';
 
@@ -39,6 +41,8 @@ export default function App() {
         <Route path="profissionais" element={<Professionals />} />
         <Route path="servicos" element={<Offerings />} />
         <Route path="anamnese" element={<AnamneseQuestions />} />
+        <Route path="relatorios" element={<Reports />} />
+        <Route path="usuarios" element={<Users />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

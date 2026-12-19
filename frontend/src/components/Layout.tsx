@@ -1,6 +1,6 @@
-import type { ComponentType } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
-import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon, ClipboardIcon, LogoutIcon } from './Icons';
+import { useEffect, useRef, type ComponentType } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon, ClipboardIcon, ChartIcon, LogoutIcon, UserKeyIcon } from './Icons';
 import { useAuth } from '../auth/AuthProvider';
 
 interface NavItem {
@@ -17,10 +17,26 @@ const links: NavItem[] = [
   { to: '/profissionais', label: 'Profissionais', icon: BadgeIcon },
   { to: '/servicos', label: 'Serviços', icon: SparkleIcon },
   { to: '/anamnese', label: 'Anamnese', icon: ClipboardIcon },
+  { to: '/relatorios', label: 'Relatórios', icon: ChartIcon },
+  { to: '/usuarios', label: 'Usuários', icon: UserKeyIcon },
 ];
 
 export default function Layout() {
+  const { pathname } = useLocation();
+  const navRef = useRef<HTMLElement>(null);
   const { user, logout } = useAuth();
+
+  useEffect(() => {
+    // Cada página abre do topo, e não na rolagem da página anterior.
+    window.scrollTo(0, 0);
+    // No celular o menu rola para o lado: centraliza a aba ativa.
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('.nav-link.active');
+    if (nav && active && nav.scrollWidth > nav.clientWidth) {
+      const offset = active.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+      nav.scrollTo({ left: nav.scrollLeft + offset - (nav.clientWidth - active.offsetWidth) / 2, behavior: 'smooth' });
+    }
+  }, [pathname]);
 
   return (
     <div className="app">
@@ -32,7 +48,7 @@ export default function Layout() {
             <div className="brand-sub">Estética &amp; Bem-estar</div>
           </div>
         </div>
-        <nav className="nav">
+        <nav className="nav" ref={navRef}>
           {links.map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className="nav-link">
               <Icon />
@@ -44,10 +60,10 @@ export default function Layout() {
           type="button"
           className="nav-link sidebar-logout"
           onClick={() => void logout()}
-          title={user ? `Sair (${user.username})` : 'Sair'}
+          title={user ? `Sair (${user.nome})` : 'Sair'}
         >
           <LogoutIcon />
-          <span>Sair</span>
+          <span>Sair{user ? <span className="sidebar-user"> · {user.nome}</span> : null}</span>
         </button>
       </aside>
       <main className="content">

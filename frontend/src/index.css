@@ -267,9 +267,12 @@ a { color: inherit; }
 .upcoming-date { display: block; padding: 10px 18px 0 22px; font-size: 12px; font-weight: 600; color: var(--pink-600); text-transform: uppercase; letter-spacing: 0.04em; }
 
 /* ============ Dashboard ============ */
-.stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 28px; }
-.stat { padding: 20px; display: flex; flex-direction: column; gap: 4px; }
-.stat-value { font-size: clamp(22px, 2.2vw, 28px); font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; margin-bottom: 28px; }
+/* Relatórios: 6 cartões em 2 linhas de 3, para os valores ficarem legíveis. */
+.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stat { padding: 20px; display: flex; flex-direction: column; gap: 4px; min-width: 0; container-type: inline-size; }
+/* O número acompanha a largura do cartão (cqi), para valores longos não vazarem. */
+.stat-value { font-size: clamp(18px, 13cqi, 28px); font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.2; }
 .stat-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
 .dash-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 
@@ -300,6 +303,7 @@ a { color: inherit; }
   color: var(--pink-800);
   font-size: 14px;
 }
+.notice-warn { background: #fef3c7; border-color: #fcd34d; color: #92400e; margin-bottom: 0; }
 
 /* ============ Modal & formulários ============ */
 .modal-backdrop {
@@ -400,6 +404,103 @@ a { color: inherit; }
 .anamnese-answers dd { margin: 0; font-weight: 500; white-space: pre-wrap; }
 .anamnese-obs { margin-top: 10px; font-size: 14px; white-space: pre-wrap; }
 
+/* ============ Histórico da cliente ============ */
+.history { display: flex; flex-direction: column; gap: 16px; }
+.history .notice { margin-bottom: 0; }
+.mini-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.mini-stat {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--pink-50);
+}
+.mini-stat-value { font-size: 18px; font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.history-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ============ Relatórios ============ */
+.month-nav { display: flex; align-items: center; gap: 4px; }
+.month-nav-label { min-width: 170px; text-align: center; font-weight: 600; color: var(--pink-900); }
+.report-section { margin-bottom: 28px; }
+.report-foot { margin-top: 12px; }
+.bar-col { width: 32%; }
+.bar { display: block; height: 8px; border-radius: 999px; background: var(--pink-50); overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 999px; background: var(--pink-400); }
+.row-current td { background: var(--pink-50); font-weight: 600; }
+
+/* ============ Fotos de antes e depois ============ */
+.photo-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.photo-group { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.photo-group-full { grid-column: 1 / -1; }
+.photo-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.photo-group-head h3 { font-size: 15px; color: var(--pink-900); }
+.photo-group-head .btn svg { width: 16px; height: 16px; }
+.btn.is-disabled { opacity: 0.55; pointer-events: none; }
+.photo-empty {
+  padding: 24px 12px; text-align: center;
+  border: 1px dashed var(--pink-200); border-radius: var(--radius-sm);
+}
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.photo-thumb { position: relative; aspect-ratio: 1; border-radius: var(--radius-sm); overflow: hidden; background: var(--pink-50); }
+.photo-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; cursor: zoom-in; background: none; }
+.photo-open img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-remove {
+  position: absolute; top: 4px; right: 4px;
+  width: 28px; height: 28px;
+  background: rgba(255, 255, 255, 0.9);
+  opacity: 0; transition: opacity 0.15s;
+}
+.photo-thumb:hover .photo-remove, .photo-remove:focus-visible { opacity: 1; }
+@media (hover: none) { .photo-remove { opacity: 1; } }
+.photo-viewer { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.photo-viewer img { max-width: 100%; max-height: 65vh; border-radius: var(--radius-sm); align-self: center; }
+
+/* ============ Agenda semanal ============ */
+.chip-icon { display: inline-flex; align-items: center; gap: 6px; }
+.week-nav { margin-bottom: 12px; }
+.week-card { padding: 0; overflow-x: auto; }
+.week { min-width: 720px; }
+.week-head, .week-body { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); }
+.week-head { border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); z-index: 2; }
+.week-day-head { display: flex; flex-direction: column; align-items: center; padding: 8px 0; gap: 2px; }
+.week-dow { font-size: 12px; text-transform: capitalize; color: var(--muted); }
+.week-dom { font-size: 17px; font-weight: 700; color: var(--text); width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
+.week-day-head.is-today .week-dow { color: var(--pink-600); }
+.week-day-head.is-today .week-dom { background: var(--pink-600); color: #fff; }
+.week-body { position: relative; }
+.week-hours { position: relative; }
+.week-hour { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.week-hour:first-child { transform: none; }
+.week-col {
+  position: relative;
+  border-left: 1px solid var(--border);
+  /* Linha a cada hora (56px) e tracejado na meia hora. */
+  background-image:
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, transparent 27px, var(--pink-50) 27px, var(--pink-50) 28px, transparent 28px);
+  background-size: 100% 56px;
+}
+.week-col.is-today { background-color: #fffafd; }
+.week-col.is-clickable { cursor: copy; }
+.week-appt {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  padding: 3px 6px; margin: 0;
+  border: 1px solid #fff; border-left: 3px solid var(--pink-500); border-radius: 6px;
+  background: var(--pink-100); color: var(--pink-900);
+  font: inherit; font-size: 12px; line-height: 1.25; text-align: left;
+  overflow: hidden; cursor: pointer; z-index: 1;
+}
+.week-appt:hover { background: var(--pink-200); z-index: 3; }
+.week-appt:focus-visible { outline: 2px solid var(--pink-600); outline-offset: 1px; z-index: 3; }
+.week-appt.is-pending { border-left-color: #f59e0b; background: #fef3c7; color: #78350f; }
+.week-appt.status-concluido { border-left-color: var(--success); background: #dcfce7; color: #14532d; }
+.week-appt.status-cancelado { border-left-color: #d6c9d0; background: #f4eff2; color: var(--muted); text-decoration: line-through; }
+.week-appt > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-appt-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.week-appt-name { font-weight: 600; }
+.week-appt-sub { opacity: 0.8; }
+
 /* ============ Responsivo ============ */
 @media (max-width: 1024px) {
   .stats { grid-template-columns: repeat(2, 1fr); }
@@ -429,7 +530,19 @@ a { color: inherit; }
   .form-grid { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
   .search { max-width: none; }
-  .appt { padding: 12px 14px; gap: 12px; }
+  .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .photo-groups { grid-template-columns: 1fr; }
+  .appt { padding: 12px 14px; gap: 12px; flex-wrap: wrap; }
+  /* Celular: horário e informações em cima, botões numa faixa própria embaixo. */
+  .appt > .row-actions {
+    flex-basis: 100%;
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    gap: 4px;
+    margin: 0 -6px -4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+  .appt > .row-actions .icon-btn { width: 100%; height: 40px; }
 }
 
 /* Lista de serviços com múltipla escolha (agendamento) */
@@ -458,6 +571,8 @@ a { color: inherit; }
 .sinal-box input[type='checkbox'] { accent-color: var(--primary); }
 .sinal-box .sinal-valor { margin-left: auto; font-weight: 600; }
 .sinal-box .sinal-sub { padding-left: 24px; }
+.icon-btn-whatsapp { color: #15803d; }
+.icon-btn-whatsapp:hover { background: #dcfce7; color: #15803d; }
 .icon-btn-warning { color: #92400e; }
 .icon-btn-warning:hover { background: #fef3c7; }
 
@@ -482,6 +597,94 @@ a { color: inherit; }
   position: absolute; right: 6px; bottom: 0;
   width: 30px; height: 0;
   padding: 0; border: 0; opacity: 0; pointer-events: none;
+}
+
+/* ============ Concluir atendimento ============ */
+.complete { display: flex; flex-direction: column; gap: 12px; }
+.complete-total {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px; border-radius: var(--radius-sm); background: var(--pink-50);
+}
+.complete-total strong { font-size: 22px; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.pay-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pay-options .chip { justify-content: center; padding: 10px 12px; }
+
+/* ============ Contatos pelo WhatsApp (lembretes, aniversários, sumidas) ============ */
+.dash-grid-more { margin-top: 28px; }
+.section-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.section-count { font-size: 12px; font-weight: 500; color: var(--muted); }
+.btn-whatsapp { background: #16a34a; border-color: #16a34a; color: #fff; }
+.btn-whatsapp:hover { background: #15803d; border-color: #15803d; }
+.btn-sm svg { width: 15px; height: 15px; }
+.contact-list { padding: 4px 0; }
+.contact-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+}
+.contact-row:last-child { border-bottom: 0; }
+.contact-row.is-today { background: var(--pink-50); }
+.contact-row.is-past { opacity: 0.6; }
+.contact-when { min-width: 44px; font-weight: 700; color: var(--pink-700); font-variant-numeric: tabular-nums; }
+.contact-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contact-main .strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.contact-main .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.contact-row .btn { flex-shrink: 0; text-decoration: none; }
+
+.list-hint { margin-bottom: 10px; }
+.row-actions .btn-sm { margin-left: 4px; }
+
+/* ============ Ajustes para celular ============ */
+/* minmax(0, ...) impede que texto longo (nowrap) alargue a grade além da tela. */
+.dash-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.modal-backdrop { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.modal { min-width: 0; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
+.week-card { position: relative; }
+
+@media (max-width: 1024px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 760px) {
+  /* O iPhone dá zoom sozinho ao tocar em campos com fonte menor que 16px. */
+  input, select, textarea, .field input:not([type='checkbox']), .field select, .field textarea { font-size: 16px; }
+
+  /* Menu de cima: rola para o lado sem barra visível; o degradê indica que há mais itens. */
+  .nav { scrollbar-width: none; padding-right: 28px; }
+  .nav::-webkit-scrollbar { display: none; }
+  .nav {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  }
+
+  /* Sem rolagem dentro da rolagem: a lista de serviços cresce junto com a janela. */
+  .check-list { max-height: none; overflow: visible; }
+
+  .modal-backdrop { padding: 10px; }
+  .modal-header { padding: 16px 18px 10px; }
+  .modal-body { padding: 6px 18px 16px; }
+  .modal-footer { padding: 12px 18px; }
+
+  /* Tabelas marcadas com .table-stack viram cartões: dados em cima, botões numa faixa embaixo. */
+  .table-stack thead { display: none; }
+  .table-stack, .table-stack tbody { display: block; }
+  .table-stack tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+    padding: 12px 14px; border-bottom: 1px solid var(--border);
+  }
+  .table-stack tr:last-child { border-bottom: 0; }
+  .table-stack td { display: block; padding: 0; border: 0; }
+  .table-stack td.hide-sm { display: none; }
+  .table-stack td:first-child { flex: 1 1 100%; min-width: 0; }
+  .table-stack td.stack-meta { padding-left: 46px; color: var(--muted); font-size: 13px; }
+  .table-stack td.stack-actions { flex: 1 1 100%; }
+  .table-stack td.stack-line { flex: 1 1 100%; }
+  .table-stack td.num { margin-left: auto; font-weight: 600; }
+  .table-stack .row-actions {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px;
+    margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+  .table-stack .row-actions .icon-btn { width: 100%; height: 40px; }
+  .table-stack .row-actions .btn-sm { margin: 0; justify-content: center; }
 }
 
 /* ============ Login ============ */
@@ -534,3 +737,10 @@ a { color: inherit; }
 .login-remember { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .login-remember input { width: 16px; height: 16px; accent-color: var(--primary); }
 .login-submit { width: 100%; padding: 12px 18px; font-size: 15px; }
+
+/* ============ Usuários ============ */
+.users-password { margin-top: 24px; padding: 20px; max-width: 640px; }
+.sidebar-user { color: var(--muted); font-weight: 400; }
+@media (max-width: 760px) {
+  .sidebar-user { display: none; }
+}

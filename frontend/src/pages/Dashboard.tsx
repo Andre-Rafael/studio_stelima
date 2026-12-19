@@ -3,8 +3,12 @@ import { loadStudioData } from '../api';
 import { useFetch } from '../hooks/useFetch';
 import { Loading, ErrorState, EmptyState } from '../components/ui';
 import AppointmentRow from '../components/AppointmentRow';
-import { formatDateLong, formatMoney, todayISO } from '../utils/format';
-import type { Appointment } from '../types';
+import { formatDateLong, formatMoney, parseISODate, todayISO } from '../utils/format';
+import WhatsAppButton from '../components/WhatsAppButton';
+import { addDays } from '../components/WeekView';
+import { useSentMarks } from '../hooks/useSentMarks';
+import { birthdayMessage, whatsappLink, whatsappReminderLink } from '../utils/whatsapp';
+import type { Appointment, Client } from '../types';
 
 function greeting(): string {
   const h = new Date().getHours();
@@ -16,38 +20,56 @@ function greeting(): string {
 const byTime = (a: Appointment, b: Appointment) =>
   `${a.date} ${a.horaInicio}`.localeCompare(`${b.date} ${b.horaInicio}`);
 
+/** Aniversariantes do mês atual, por dia. */
+function birthdaysOf(clients: Client[], today: string) {
+  const [year, month] = today.split('-').map(Number);
+  return clients
+    .filter((c) => c.birthDate && Number(c.birthDate.slice(5, 7)) === month)
+    .map((c) => {
+      const day = Number(c.birthDate!.slice(8, 10));
+      const birthYear = Number(c.birthDate!.slice(0, 4));
+      return { client: c, day, age: birthYear > 1900 ? year - birthYear : null };
+    })
+    .sort((a, b) => a.day - b.day || a.client.name.localeCompare(b.client.name));
+}
+
 export default function Dashboard() {
   const { data, loading, error, reload } = useFetch(loadStudioData);
   const today = todayISO();
+  const reminders = useSentMarks('lembrete');
+  const parabens = useSentMarks(`aniversario-${today.slice(0, 4)}`);
 
   const appts = data?.appointments ?? [];
   const todays = appts.filter((a) => a.date === today && a.status !== 'CANCELADO').sort(byTime);
   const upcoming = appts.filter((a) => a.date > today && a.status === 'AGENDADO').sort(byTime).slice(0, 6);
+
+  // Próximo dia (até 3 dias à frente) com horários a confirmar.
+  const confirmDay = [1, 2, 3]
+    .map((n) => addDays(today, n))
+    .find((d) => appts.some((a) => a.date === d && a.status === 'AGENDADO'));
+  const toConfirm = confirmDay
+    ? appts.filter((a) => a.date === confirmDay && a.status === 'AGENDADO').sort(byTime)
+    : [];
+  const confirmLabel =
+    confirmDay === addDays(today, 1) ? 'amanhã' : confirmDay ? formatDateLong(confirmDay).split(',')[0].toLowerCase() : '';
+  // Só conta quem dá para chamar (tem telefone).
+  const pendingReminders = toConfirm.filter((a) => whatsappReminderLink(a) && !reminders.sentOn(a.id)).length;
+
+  const birthdays = birthdaysOf(data?.clients ?? [], today);
+  const todayDay = Number(today.slice(8, 10));
+  const monthName = parseISODate(today)!.toLocaleDateString('pt-BR', { month: 'long' });
 
   const month = today.slice(0, 7);
   const revenue = appts
     .filter((a) => a.status === 'CONCLUIDO' && a.date?.startsWith(month))
     .reduce((sum, a) => sum + (a.valorTotal ?? 0), 0);
 
-  // Previsão a receber: agendamentos do mês ainda em aberto. O sinal já pago
-  // não entra, porque esse dinheiro já foi recebido.
-  const openThisMonth = appts.filter((a) => a.status === 'AGENDADO' && a.date?.startsWith(month));
-  const expected = openThisMonth.reduce(
-    (sum, a) => sum + Math.max((a.valorTotal ?? 0) - (a.sinalPago ? (a.sinalValor ?? 0) : 0), 0),
-    0
-  );
-
+  // A previsão a receber fica na página de Relatórios.
   const stats: { label: string; value: string | number; note?: string; title?: string }[] = [
     { label: 'Atendimentos hoje', value: todays.length },
     { label: 'Próximos agendados', value: appts.filter((a) => a.date >= today && a.status === 'AGENDADO').length },
     { label: 'Clientes', value: data?.clients.length ?? 0 },
     { label: 'Faturado no mês', value: formatMoney(revenue) },
-    {
-      label: 'Previsão a receber',
-      value: formatMoney(expected),
-      note: `${openThisMonth.length} em aberto no mês`,
-      title: 'Soma dos agendamentos do mês ainda em aberto, já com desconto. Sinais já pagos não entram, pois já foram recebidos.',
-    },
   ];
 
   return (
@@ -105,6 +127,75 @@ export default function Dashboard() {
                     <div key={a.id} className="upcoming">
                       <span className="upcoming-date">{formatDateLong(a.date).split(',')[1]?.trim()}</span>
                       <AppointmentRow appointment={a} compact />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="dash-grid dash-grid-more">
+            <section>
+              <h2 className="section-title">
+                Confirmar horários{confirmLabel && <> de {confirmLabel}</>}
+                {toConfirm.length > 0 && (
+                  <span className="section-count">
+                    {pendingReminders === 0 ? 'todos enviados ✓' : `${pendingReminders} a enviar`}
+                  </span>
+                )}
+              </h2>
+              {toConfirm.length === 0 ? (
+                <div className="card">
+                  <EmptyState title="Nada a confirmar" text="Sem horários marcados nos próximos 3 dias." />
+                </div>
+              ) : (
+                <div className="card contact-list">
+                  {toConfirm.map((a) => (
+                    <div key={a.id} className="contact-row">
+                      <span className="contact-when">{a.horaInicio}</span>
+                      <div className="contact-main">
+                        <span className="strong">{a.cliente?.name ?? 'Cliente'}</span>
+                        <span className="muted small">{(a.servicos ?? []).map((o) => o.nome).join(' + ')}</span>
+                      </div>
+                      <WhatsAppButton
+                        href={whatsappReminderLink(a)}
+                        label="Lembrar"
+                        sentOn={reminders.sentOn(a.id)}
+                        onSent={() => reminders.markSent(a.id)}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section>
+              <h2 className="section-title">Aniversariantes de {monthName}</h2>
+              {birthdays.length === 0 ? (
+                <div className="card">
+                  <EmptyState title="Ninguém este mês" text="Nenhuma cliente faz aniversário neste mês." />
+                </div>
+              ) : (
+                <div className="card contact-list">
+                  {birthdays.map(({ client: c, day, age }) => (
+                    <div
+                      key={c.id}
+                      className={`contact-row${day === todayDay ? ' is-today' : day < todayDay ? ' is-past' : ''}`}
+                    >
+                      <span className="contact-when">{String(day).padStart(2, '0')}</span>
+                      <div className="contact-main">
+                        <span className="strong">
+                          {c.name}
+                          {day === todayDay && <span className="today-pill">Hoje 🎉</span>}
+                        </span>
+                        {age !== null && <span className="muted small">{day < todayDay ? 'fez' : 'faz'} {age} anos</span>}
+                      </div>
+                      <WhatsAppButton
+                        href={whatsappLink(c.phone, birthdayMessage(c.name))}
+                        label="Parabéns"
+                        sentOn={parabens.sentOn(c.id)}
+                        onSent={() => parabens.markSent(c.id)}
+                      />
                     </div>
                   ))}
                 </div>

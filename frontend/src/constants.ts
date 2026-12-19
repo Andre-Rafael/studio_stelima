@@ -1,4 +1,4 @@
-import type { CategoriaServico, ScheduleStatus, TipoDesconto, TipoResposta, Tone, UUID } from './types';
+import type { CategoriaServico, FormaPagamento, ScheduleStatus, TipoDesconto, TipoResposta, Tone, UUID } from './types';
 
 export const CATEGORIAS: Record<CategoriaServico, string> = {
   ESTETICA: 'Estética',
@@ -42,6 +42,13 @@ export const SINAL_PERCENTUAL = 0.3;
 export function calcularSinal(total: number): number {
   return Math.round(total * SINAL_PERCENTUAL * 100) / 100;
 }
+
+export const FORMAS_PAGAMENTO: Record<FormaPagamento, string> = {
+  PIX: 'Pix',
+  DINHEIRO: 'Dinheiro',
+  CARTAO_DEBITO: 'Cartão de débito',
+  CARTAO_CREDITO: 'Cartão de crédito',
+};
 
 /** Agendamento em aberto que cobra sinal e ainda não recebeu. */
 export function sinalPendente(a: { status: ScheduleStatus; sinalExigido: boolean; sinalPago: boolean }): boolean {
