@@ -3,20 +3,25 @@ package estetica.stelima.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import estetica.stelima.model.Appointment;
-import estetica.stelima.model.Client;
 import estetica.stelima.model.Offering;
-import estetica.stelima.model.Professional;
+import estetica.stelima.model.enums.FormaPagamento;
 import estetica.stelima.model.enums.ScheduleStatus;
 import estetica.stelima.model.enums.TipoDesconto;
 import estetica.stelima.repository.AppointmentRepository;
@@ -24,8 +29,12 @@ import estetica.stelima.repository.AppointmentRepository;
 @Service
 public class AppointmentService {
 
+    private static final Logger log = LoggerFactory.getLogger(AppointmentService.class);
+
     /** Percentual fixo do sinal sobre o total dos servicos do agendamento. */
     public static final BigDecimal SINAL_PERCENTUAL = new BigDecimal("0.30");
+
+    private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
     @Autowired
     AppointmentRepository appointmentRepository;
@@ -39,10 +48,18 @@ public class AppointmentService {
     @Autowired
     ProfessionalService professionalService;
 
-    private Boolean checkExistDependencies(Appointment agendamento) {
-        Client clientFound = clientService.getClientById(agendamento.getCliente().getId());
-        Professional professionalFound = professionalService.getProfessionalById(agendamento.getProfissional().getId());
-        return clientFound != null && professionalFound != null;
+    /**
+     * Troca o cliente e a profissional que vieram no JSON (so com o id) pelos
+     * registros do banco. A busca ja e filtrada pelo usuario logado, entao
+     * ninguem consegue ligar um agendamento ao cliente de outro usuario.
+     */
+    private void resolveDependencies(Appointment target, Appointment source) {
+        if (source.getCliente() == null || source.getCliente().getId() == null
+                || source.getProfissional() == null || source.getProfissional().getId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o cliente e a profissional.");
+        }
+        target.setCliente(clientService.getClientById(source.getCliente().getId()));
+        target.setProfissional(professionalService.getProfessionalById(source.getProfissional().getId()));
     }
 
     /**
@@ -134,10 +151,53 @@ public class AppointmentService {
         }
     }
 
-    public void createAppointment(Appointment appointment) {
-        if (!checkExistDependencies(appointment)) {
-            throw new RuntimeException("Client or professional not found with id: " + appointment.getCliente().getId());
+    /**
+     * Recusa horario invertido e, para agendamentos em aberto, sobreposicao com
+     * outro agendamento nao cancelado da mesma profissional ou da mesma sala.
+     * Concluidos e cancelados nao sao checados: sao historico.
+     */
+    private void validarHorario(Appointment a) {
+        if (a.getHoraInicio() == null || a.getHoraFim() == null || !a.getHoraFim().isAfter(a.getHoraInicio())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "O horario de termino deve ser depois do inicio.");
         }
+        if (a.getStatus() != null && a.getStatus() != ScheduleStatus.AGENDADO) {
+            return;
+        }
+        UUID profissionalId = a.getProfissional() != null ? a.getProfissional().getId() : null;
+        for (Appointment other : appointmentRepository.findByDate(a.getDate())) {
+            if (Objects.equals(other.getId(), a.getId()) || other.getStatus() == ScheduleStatus.CANCELADO) {
+                continue;
+            }
+            boolean sobrepoe = a.getHoraInicio().isBefore(other.getHoraFim())
+                    && other.getHoraInicio().isBefore(a.getHoraFim());
+            if (!sobrepoe) {
+                continue;
+            }
+            String horario = "das " + HORA.format(other.getHoraInicio()) + " as " + HORA.format(other.getHoraFim());
+            String comCliente = other.getCliente() != null ? " com " + other.getCliente().getName() : "";
+            if (profissionalId != null && other.getProfissional() != null
+                    && profissionalId.equals(other.getProfissional().getId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Horario ocupado: " + other.getProfissional().getName() + " ja tem atendimento "
+                                + horario + comCliente + " neste dia.");
+            }
+            if (a.getSalaId() != null && a.getSalaId().equals(other.getSalaId())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Sala ocupada " + horario + comCliente + " neste dia.");
+            }
+        }
+    }
+
+    /** Forma de pagamento so vale para atendimento concluido. */
+    private void aplicarFormaPagamento(Appointment a, FormaPagamento forma) {
+        a.setFormaPagamento(a.getStatus() == ScheduleStatus.CONCLUIDO ? forma : null);
+    }
+
+    public void createAppointment(Appointment appointment) {
+        resolveDependencies(appointment, appointment);
+        validarHorario(appointment);
+        aplicarFormaPagamento(appointment, appointment.getFormaPagamento());
         appointment.setOfferings(resolveOfferings(appointment.getOfferings()));
         aplicarDesconto(appointment, appointment.getDescontoTipo(), appointment.getDescontoValor());
         // Novo agendamento: o pedido e o proprio alvo (ainda sem data de pagamento).
@@ -146,6 +206,7 @@ public class AppointmentService {
         appointment.setCriadoEm(LocalDateTime.now());
         appointment.setAtualizadoEm(LocalDateTime.now());
         appointmentRepository.save(appointment);
+        log.info("Agendamento criado: {} ({} {})", appointment.getId(), appointment.getDate(), appointment.getHoraInicio());
     }
 
     public Appointment updateAgendamento(Appointment appointment) {
@@ -157,12 +218,14 @@ public class AppointmentService {
             agendamentoFound.setStatus(appointment.getStatus());
             agendamentoFound.setObs(appointment.getObs());
             agendamentoFound.setSalaId(appointment.getSalaId());
-            agendamentoFound.setCliente(appointment.getCliente());
-            agendamentoFound.setProfissional(appointment.getProfissional());
+            resolveDependencies(agendamentoFound, appointment);
+            validarHorario(agendamentoFound);
             agendamentoFound.setOfferings(resolveOfferings(appointment.getOfferings()));
             aplicarDesconto(agendamentoFound, appointment.getDescontoTipo(), appointment.getDescontoValor());
             aplicarSinal(agendamentoFound, appointment);
+            aplicarFormaPagamento(agendamentoFound, appointment.getFormaPagamento());
             agendamentoFound.setAtualizadoEm(LocalDateTime.now());
+            log.info("Agendamento atualizado: {} (status {})", agendamentoFound.getId(), agendamentoFound.getStatus());
 
             return appointmentRepository.save(agendamentoFound);
         } else {
@@ -176,6 +239,7 @@ public class AppointmentService {
         if (agendamentoFound != null) {
             agendamentoFound.setStatus(ScheduleStatus.CANCELADO);
             appointmentRepository.save(agendamentoFound);
+            log.info("Agendamento cancelado: {}", id);
         } else {
             throw new RuntimeException("Agendamento not found with id: " + id);
         }

@@ -10,6 +10,8 @@ import java.util.UUID;
 import estetica.stelima.model.enums.TipoResposta;
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.TenantId;
+
 /**
  * Pergunta editavel da ficha de anamnese.
  *
@@ -23,6 +25,11 @@ public class AnamneseQuestion implements Serializable {
 
     /** Separador das opcoes de multipla escolha na coluna OPCOES. */
     public static final String OPTION_SEPARATOR = "\n";
+
+    /** Usuario dono do registro: o Hibernate preenche ao salvar e filtra toda consulta por ele. */
+    @TenantId
+    @Column(name = "OWNER_ID", length = 36, updatable = false)
+    private String ownerId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -9,6 +9,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -30,6 +32,8 @@ import estetica.stelima.repository.AnamneseFormRepository;
  */
 @Service
 public class AnamneseFormService {
+
+    private static final Logger log = LoggerFactory.getLogger(AnamneseFormService.class);
 
     @Autowired
     AnamneseFormRepository formRepository;
@@ -129,7 +133,9 @@ public class AnamneseFormService {
         applyAnswers(form, request.respostas());
         form.setCriadoEm(LocalDateTime.now());
         form.setAtualizadoEm(LocalDateTime.now());
-        return formRepository.save(form);
+        AnamneseForm saved = formRepository.save(form);
+        log.info("Ficha de anamnese criada: {} (cliente {})", saved.getId(), clientId);
+        return saved;
     }
 
     @Transactional
@@ -138,12 +144,14 @@ public class AnamneseFormService {
         form.setObservacoes(cleanText(request.observacoes()));
         applyAnswers(form, request.respostas());
         form.setAtualizadoEm(LocalDateTime.now());
+        log.info("Ficha de anamnese atualizada: {}", formId);
         return formRepository.save(form);
     }
 
     @Transactional
     public void deleteForm(UUID formId) {
         formRepository.delete(getFormById(formId));
+        log.info("Ficha de anamnese removida: {}", formId);
     }
 
     public AnamneseForm getFormById(UUID formId) {

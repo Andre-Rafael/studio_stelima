@@ -11,6 +11,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import estetica.stelima.dto.summary.ClientSummaryDTO;
 import estetica.stelima.dto.summary.ProfessionalSummaryDTO;
 import estetica.stelima.model.Appointment;
+import estetica.stelima.model.enums.FormaPagamento;
 import estetica.stelima.model.enums.ScheduleStatus;
 import estetica.stelima.model.enums.TipoDesconto;
 import estetica.stelima.service.AppointmentPricing;
@@ -41,6 +42,7 @@ public record AppointmentResponseDTO(
         Double sinalValor,
         boolean sinalPago,
         LocalDateTime sinalPagoEm,
+        FormaPagamento formaPagamento,
         LocalDateTime criadoEm,
         LocalDateTime atualizadoEm) {
 
@@ -69,6 +71,7 @@ public record AppointmentResponseDTO(
                 agendamento.getSinalValor(),
                 agendamento.isSinalPago(),
                 agendamento.getSinalPagoEm(),
+                agendamento.getFormaPagamento(),
                 agendamento.getCriadoEm(),
                 agendamento.getAtualizadoEm());
     }

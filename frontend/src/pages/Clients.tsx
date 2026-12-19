@@ -4,9 +4,11 @@ import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../components/Toast';
 import Modal, { ConfirmDialog } from '../components/Modal';
 import AnamneseModal from '../components/AnamneseModal';
+import ClientHistoryModal from '../components/ClientHistoryModal';
+import InactiveClients from '../components/InactiveClients';
 import { DateInputBR } from '../components/DateTimeInputs';
 import { PageHeader, Loading, ErrorState, EmptyState, Field, SearchInput } from '../components/ui';
-import { PlusIcon, EditIcon, TrashIcon, ClipboardIcon } from '../components/Icons';
+import { PlusIcon, EditIcon, TrashIcon, ClipboardIcon, HistoryIcon } from '../components/Icons';
 import { formatDate, initials, maskCPF, maskPhone, type Mask } from '../utils/format';
 import type { Client, ClientRequest } from '../types';
 
@@ -29,6 +31,9 @@ export default function Clients() {
   const [saving, setSaving] = useState(false);
   const [toRemove, setToRemove] = useState<Client | null>(null);
   const [anamneseClient, setAnamneseClient] = useState<Client | null>(null);
+  const [historyClient, setHistoryClient] = useState<Client | null>(null);
+  const [mode, setMode] = useState<'todas' | 'sumidas'>('todas');
+  const [awayDays, setAwayDays] = useState(60);
 
   const open = (client: Client | null) => {
     setForm(
@@ -97,6 +102,26 @@ export default function Clients() {
       />
 
       <div className="toolbar">
+        <div className="chips">
+          <button className={`chip${mode === 'todas' ? ' chip-active' : ''}`} onClick={() => setMode('todas')}>
+            Todas
+          </button>
+          <button className={`chip${mode === 'sumidas' ? ' chip-active' : ''}`} onClick={() => setMode('sumidas')}>
+            Sumidas
+          </button>
+        </div>
+        {mode === 'sumidas' && (
+          <select
+            className="select-inline"
+            value={awayDays}
+            onChange={(e) => setAwayDays(Number(e.target.value))}
+            aria-label="Tempo sem visita"
+          >
+            {[30, 60, 90, 180].map((d) => (
+              <option key={d} value={d}>Sem visita há {d}+ dias</option>
+            ))}
+          </select>
+        )}
         <SearchInput value={search} onChange={setSearch} placeholder="Buscar por nome, CPF ou telefone…" />
       </div>
 
@@ -104,11 +129,13 @@ export default function Clients() {
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
+      ) : mode === 'sumidas' ? (
+        <InactiveClients clients={list} days={awayDays} onHistory={setHistoryClient} />
       ) : list.length === 0 ? (
         <EmptyState title="Nenhuma cliente encontrada" text={q ? 'Tente outro termo de busca.' : 'Cadastre a primeira cliente.'} />
       ) : (
         <div className="card table-card">
-          <table className="table">
+          <table className="table table-stack">
             <thead>
               <tr>
                 <th>Cliente</th>
@@ -130,11 +157,14 @@ export default function Clients() {
                       </div>
                     </div>
                   </td>
-                  <td>{c.phone}</td>
+                  <td className="stack-meta">{c.phone || 'Sem telefone'}</td>
                   <td className="hide-sm">{c.cpf}</td>
                   <td className="hide-sm">{formatDate(c.birthDate)}</td>
-                  <td>
+                  <td className="stack-actions">
                     <div className="row-actions">
+                      <button className="icon-btn" onClick={() => setHistoryClient(c)} aria-label="Histórico de atendimentos" title="Histórico de atendimentos">
+                        <HistoryIcon />
+                      </button>
                       <button className="icon-btn" onClick={() => setAnamneseClient(c)} aria-label="Ficha de anamnese" title="Ficha de anamnese">
                         <ClipboardIcon />
                       </button>
@@ -187,6 +217,7 @@ export default function Clients() {
       </Modal>
 
       <AnamneseModal client={anamneseClient} onClose={() => setAnamneseClient(null)} />
+      <ClientHistoryModal client={historyClient} onClose={() => setHistoryClient(null)} />
 
       <ConfirmDialog
         open={!!toRemove}

@@ -11,12 +11,20 @@ import java.util.UUID;
 import com.fasterxml.jackson.annotation.JsonFormat;
 
 import estetica.stelima.model.enums.ScheduleStatus;
+import estetica.stelima.model.enums.FormaPagamento;
 import estetica.stelima.model.enums.TipoDesconto;
 import jakarta.persistence.*;
+
+import org.hibernate.annotations.TenantId;
 
 @Entity
 @Table(name = "APPOINTMENT")
 public class Appointment implements Serializable {
+
+    /** Usuario dono do registro: o Hibernate preenche ao salvar e filtra toda consulta por ele. */
+    @TenantId
+    @Column(name = "OWNER_ID", length = 36, updatable = false)
+    private String ownerId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -87,6 +95,11 @@ public class Appointment implements Serializable {
 
     @Column(name = "SINAL_PAGO_EM")
     private LocalDateTime sinalPagoEm;
+
+    /** Forma de pagamento, informada ao concluir o atendimento. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "FORMA_PAGAMENTO")
+    private FormaPagamento formaPagamento;
 
     public Appointment(){
 
@@ -234,6 +247,14 @@ public class Appointment implements Serializable {
 
     public void setSinalPagoEm(LocalDateTime sinalPagoEm) {
         this.sinalPagoEm = sinalPagoEm;
+    }
+
+    public FormaPagamento getFormaPagamento() {
+        return formaPagamento;
+    }
+
+    public void setFormaPagamento(FormaPagamento formaPagamento) {
+        this.formaPagamento = formaPagamento;
     }
 
     @Override

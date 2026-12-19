@@ -1,7 +1,8 @@
 import { Badge } from './ui';
-import { CheckIcon, CoinIcon, EditIcon, XIcon } from './Icons';
-import { STATUS, descontoLabel, salaNome, sinalPendente } from '../constants';
+import { CameraIcon, ChatIcon, CheckIcon, CoinIcon, EditIcon, XIcon } from './Icons';
+import { FORMAS_PAGAMENTO, STATUS, descontoLabel, salaNome, sinalPendente } from '../constants';
 import { formatMoney } from '../utils/format';
+import { whatsappReminderLink } from '../utils/whatsapp';
 import type { Appointment, Tone } from '../types';
 
 interface AppointmentRowProps {
@@ -11,13 +12,24 @@ interface AppointmentRowProps {
   onCancel?: () => void;
   /** Marca o sinal como pago (só aparece quando há sinal pendente). */
   onSinalPago?: () => void;
+  /** Abre as fotos de antes e depois do atendimento. */
+  onPhotos?: () => void;
   compact?: boolean;
 }
 
-export default function AppointmentRow({ appointment: a, onEdit, onComplete, onCancel, onSinalPago, compact }: AppointmentRowProps) {
+export default function AppointmentRow({
+  appointment: a,
+  onEdit,
+  onComplete,
+  onCancel,
+  onSinalPago,
+  onPhotos,
+  compact,
+}: AppointmentRowProps) {
   const status: { label: string; tone: Tone } = STATUS[a.status] ?? { label: a.status, tone: 'gray' };
   const open = a.status === 'AGENDADO';
   const pendente = sinalPendente(a);
+  const whatsapp = compact ? null : whatsappReminderLink(a);
 
   return (
     <div className={`appt status-${a.status?.toLowerCase()}`}>
@@ -33,6 +45,9 @@ export default function AppointmentRow({ appointment: a, onEdit, onComplete, onC
             <Badge tone="pink">Desconto {descontoLabel(a.descontoTipo, a.descontoValor)}</Badge>
           )}
           {pendente && <Badge tone="amber">Aguardando sinal · {formatMoney(a.sinalValor)}</Badge>}
+          {a.status === 'CONCLUIDO' && a.formaPagamento && (
+            <Badge tone="gray">{FORMAS_PAGAMENTO[a.formaPagamento]}</Badge>
+          )}
           {a.sinalExigido && a.sinalPago && (
             <Badge tone="green">Sinal pago{a.sinalValor != null && <> · {formatMoney(a.sinalValor)}</>}</Badge>
           )}
@@ -45,6 +60,23 @@ export default function AppointmentRow({ appointment: a, onEdit, onComplete, onC
       </div>
       {!compact && (
         <div className="row-actions">
+          {open && whatsapp && (
+            <a
+              className="icon-btn icon-btn-whatsapp"
+              href={whatsapp}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Enviar lembrete pelo WhatsApp"
+              title="Enviar lembrete pelo WhatsApp"
+            >
+              <ChatIcon />
+            </a>
+          )}
+          {onPhotos && (
+            <button className="icon-btn" onClick={onPhotos} aria-label="Fotos de antes e depois" title="Fotos de antes e depois">
+              <CameraIcon />
+            </button>
+          )}
           {pendente && onSinalPago && (
             <button
               className="icon-btn icon-btn-warning"

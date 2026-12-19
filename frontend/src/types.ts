@@ -101,6 +101,22 @@ export interface OfferingRequest {
 
 export type TipoDesconto = 'PERCENTUAL' | 'VALOR';
 
+/** Como a cliente pagou; só existe em atendimento concluído. */
+export type FormaPagamento = 'PIX' | 'DINHEIRO' | 'CARTAO_DEBITO' | 'CARTAO_CREDITO';
+
+/* ---------- Fotos de antes e depois ---------- */
+
+export type FotoTipo = 'ANTES' | 'DEPOIS';
+
+/** PhotoResponseDTO — a imagem é servida em /agendamento/fotos/{id}/arquivo. */
+export interface AppointmentPhoto {
+  id: UUID;
+  /** Nulo em fotos antigas, de antes da separação entre antes e depois. */
+  tipo: FotoTipo | null;
+  descricao: string | null;
+  createdAt: string | null;
+}
+
 /** AppointmentResponseDTO */
 export interface Appointment {
   id: UUID;
@@ -128,6 +144,7 @@ export interface Appointment {
   sinalValor: number | null;
   sinalPago: boolean;
   sinalPagoEm: string | null;
+  formaPagamento: FormaPagamento | null;
   criadoEm: string | null;
   atualizadoEm: string | null;
 }
@@ -147,6 +164,8 @@ export interface AppointmentRequest {
   descontoValor: number | null;
   sinalExigido: boolean;
   sinalPago: boolean;
+  /** Ignorado pelo backend se o status não for CONCLUIDO. */
+  formaPagamento: FormaPagamento | null;
 }
 
 /* ---------- Anamnese ---------- */

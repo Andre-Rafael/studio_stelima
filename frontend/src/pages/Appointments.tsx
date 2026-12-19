@@ -4,12 +4,16 @@ import { useFetch } from '../hooks/useFetch';
 import { useToast } from '../components/Toast';
 import Modal, { ConfirmDialog } from '../components/Modal';
 import { PageHeader, Loading, ErrorState, EmptyState, Field, SearchInput } from '../components/ui';
-import { PlusIcon } from '../components/Icons';
+import { ChevronLeftIcon, ChevronRightIcon, GridIcon, ListIcon, PlusIcon } from '../components/Icons';
 import AppointmentRow from '../components/AppointmentRow';
+import PhotosModal from '../components/PhotosModal';
+import CompleteDialog from '../components/CompleteDialog';
+import WeekView, { addDays, startOfWeek, weekLabel } from '../components/WeekView';
 import { DateInputBR, TimeInputBR } from '../components/DateTimeInputs';
-import { SALAS, STATUS, calcularDesconto, calcularSinal, sinalPendente } from '../constants';
+import { FORMAS_PAGAMENTO, SALAS, STATUS, calcularDesconto, calcularSinal, salaNome, sinalPendente } from '../constants';
 import { addMinutes, formatDateLong, formatMoney, formatDuration, todayISO } from '../utils/format';
-import type { Appointment, AppointmentRequest, ISODate, ScheduleStatus, TipoDesconto, Time, UUID } from '../types';
+import { findConflict } from '../utils/schedule';
+import type { Appointment, AppointmentRequest, FormaPagamento, ISODate, ScheduleStatus, TipoDesconto, Time, UUID } from '../types';
 
 type Period = 'PROXIMOS' | 'HOJE' | 'TODOS';
 /** ATIVOS = todos os status, menos cancelado (padrão da agenda). */
@@ -30,6 +34,7 @@ interface AppointmentForm {
   descontoValor: string;
   sinalExigido: boolean;
   sinalPago: boolean;
+  formaPagamento: FormaPagamento | '';
 }
 
 type FormField = Exclude<keyof AppointmentForm, 'offeringIds' | 'sinalExigido' | 'sinalPago'>;
@@ -61,6 +66,7 @@ const emptyForm = (): AppointmentForm => ({
   descontoValor: '',
   sinalExigido: false,
   sinalPago: false,
+  formaPagamento: '',
 });
 
 export default function Appointments() {
@@ -70,17 +76,29 @@ export default function Appointments() {
   const [period, setPeriod] = useState<Period>('PROXIMOS');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ATIVOS');
   const [search, setSearch] = useState('');
+  const [view, setView] = useState<'lista' | 'semana'>('lista');
+  const [weekStart, setWeekStart] = useState<ISODate>(() => startOfWeek(todayISO()));
+  const [weekProfessional, setWeekProfessional] = useState<UUID | ''>('');
 
   const [editing, setEditing] = useState<Appointment | 'new' | null>(null);
   const [form, setForm] = useState<AppointmentForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [toCancel, setToCancel] = useState<Appointment | null>(null);
+  const [photosFor, setPhotosFor] = useState<Appointment | null>(null);
+  const [toComplete, setToComplete] = useState<Appointment | null>(null);
 
   const activeOfferings = (data?.offerings ?? []).filter((o) => o.ativo);
   const activeProfessionals = (data?.professionals ?? []).filter((p) => p.active !== false);
 
-  const openNew = () => {
-    setForm(emptyForm());
+  const openNew = (date?: ISODate, horaInicio?: Time) => {
+    const f = emptyForm();
+    if (date) f.date = date;
+    if (horaInicio) {
+      f.horaInicio = horaInicio;
+      f.horaFim = addMinutes(horaInicio, 60);
+    }
+    if (view === 'semana' && weekProfessional) f.profissionalId = weekProfessional;
+    setForm(f);
     setEditing('new');
   };
   const openEdit = (a: Appointment) => {
@@ -98,6 +116,7 @@ export default function Appointments() {
       descontoValor: a.descontoValor ? String(a.descontoValor).replace('.', ',') : '',
       sinalExigido: !!a.sinalExigido,
       sinalPago: !!a.sinalPago,
+      formaPagamento: a.formaPagamento ?? '',
     });
     setEditing(a);
   };
@@ -169,6 +188,7 @@ export default function Appointments() {
       descontoValor: desconto,
       sinalExigido: form.sinalExigido,
       sinalPago: form.sinalExigido && form.sinalPago,
+      formaPagamento: form.status === 'CONCLUIDO' && form.formaPagamento ? form.formaPagamento : null,
     };
     setSaving(true);
     try {
@@ -184,13 +204,17 @@ export default function Appointments() {
     }
   }
 
-  async function complete(a: Appointment) {
+  async function complete(a: Appointment, formaPagamento: FormaPagamento) {
+    setSaving(true);
     try {
-      await appointmentsApi.update(a.id, appointmentToRequest(a, { status: 'CONCLUIDO' }));
+      await appointmentsApi.update(a.id, appointmentToRequest(a, { status: 'CONCLUIDO', formaPagamento }));
       notify('Atendimento concluído ✿');
+      setToComplete(null);
       reload();
     } catch (err) {
       notify((err as Error).message, 'error');
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -219,11 +243,10 @@ export default function Appointments() {
     }
   }
 
-  const groups = useMemo<[ISODate, Appointment[]][]>(() => {
-    const today = todayISO();
+  // Filtros de status e busca valem para a lista e para a semana.
+  const matching = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const filtered = (data?.appointments ?? [])
-      .filter((a) => (period === 'HOJE' ? a.date === today : period === 'PROXIMOS' ? a.date >= today : true))
+    return (data?.appointments ?? [])
       .filter((a) =>
         statusFilter === 'ATIVOS'
           ? a.status !== 'CANCELADO'
@@ -235,7 +258,13 @@ export default function Appointments() {
         (a) =>
           !q ||
           `${a.cliente?.name ?? ''} ${a.profissional?.name ?? ''} ${(a.servicos ?? []).map((o) => o.nome).join(' ')}`.toLowerCase().includes(q)
-      )
+      );
+  }, [data, statusFilter, search]);
+
+  const groups = useMemo<[ISODate, Appointment[]][]>(() => {
+    const today = todayISO();
+    const filtered = matching
+      .filter((a) => (period === 'HOJE' ? a.date === today : period === 'PROXIMOS' ? a.date >= today : true))
       .sort((a, b) => {
         const cmp = `${a.date} ${a.horaInicio}`.localeCompare(`${b.date} ${b.horaInicio}`);
         return period === 'TODOS' ? -cmp : cmp;
@@ -248,7 +277,12 @@ export default function Appointments() {
       map.set(a.date, list);
     }
     return [...map.entries()];
-  }, [data, period, statusFilter, search]);
+  }, [matching, period]);
+
+  const weekAppointments = weekProfessional
+    ? matching.filter((a) => a.profissional?.id === weekProfessional)
+    : matching;
+  const thisWeek = startOfWeek(todayISO());
 
   const selectedOfferings = (data?.offerings ?? []).filter((o) => form.offeringIds.includes(o.id));
   // Serviços já vinculados que foram desativados continuam visíveis na edição.
@@ -265,6 +299,18 @@ export default function Appointments() {
   const sinalPreview = editingPaid && form.sinalPago ? editing.sinalValor ?? 0 : calcularSinal(totalPreview);
   const missingSetup =
     !!data && (data.clients.length === 0 || activeProfessionals.length === 0 || activeOfferings.length === 0);
+  // Aviso antecipado; quem bloqueia de fato é o backend.
+  const conflict =
+    editing && form.status === 'AGENDADO'
+      ? findConflict(data?.appointments ?? [], {
+          id: editing === 'new' ? undefined : editing.id,
+          date: form.date,
+          horaInicio: form.horaInicio,
+          horaFim: form.horaFim,
+          profissionalId: form.profissionalId,
+          salaId: form.salaId,
+        })
+      : null;
 
   return (
     <>
@@ -272,20 +318,50 @@ export default function Appointments() {
         title="Agenda"
         subtitle="Agendamentos do studio"
         action={
-          <button className="btn btn-primary" onClick={openNew} disabled={!data}>
+          <button className="btn btn-primary" onClick={() => openNew()} disabled={!data}>
             <PlusIcon /> Novo agendamento
           </button>
         }
       />
 
       <div className="toolbar">
-        <div className="chips">
-          {PERIODS.map(([k, label]) => (
-            <button key={k} className={`chip${period === k ? ' chip-active' : ''}`} onClick={() => setPeriod(k)}>
-              {label}
-            </button>
-          ))}
+        <div className="chips" role="group" aria-label="Modo de visualização">
+          <button
+            className={`chip chip-icon${view === 'lista' ? ' chip-active' : ''}`}
+            onClick={() => setView('lista')}
+            aria-pressed={view === 'lista'}
+          >
+            <ListIcon /> Lista
+          </button>
+          <button
+            className={`chip chip-icon${view === 'semana' ? ' chip-active' : ''}`}
+            onClick={() => setView('semana')}
+            aria-pressed={view === 'semana'}
+          >
+            <GridIcon /> Semana
+          </button>
         </div>
+        {view === 'lista' ? (
+          <div className="chips">
+            {PERIODS.map(([k, label]) => (
+              <button key={k} className={`chip${period === k ? ' chip-active' : ''}`} onClick={() => setPeriod(k)}>
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <select
+            className="select-inline"
+            value={weekProfessional}
+            onChange={(e) => setWeekProfessional(e.target.value)}
+            aria-label="Profissional"
+          >
+            <option value="">Todas as profissionais</option>
+            {(data?.professionals ?? []).map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
+        )}
         <select
           className="select-inline"
           value={statusFilter}
@@ -304,6 +380,29 @@ export default function Appointments() {
         <Loading />
       ) : error ? (
         <ErrorState error={error} onRetry={reload} />
+      ) : view === 'semana' ? (
+        <>
+          <div className="month-nav week-nav">
+            <button className="icon-btn" onClick={() => setWeekStart((w) => addDays(w, -7))} aria-label="Semana anterior">
+              <ChevronLeftIcon />
+            </button>
+            <span className="month-nav-label">{weekLabel(weekStart)}</span>
+            <button className="icon-btn" onClick={() => setWeekStart((w) => addDays(w, 7))} aria-label="Próxima semana">
+              <ChevronRightIcon />
+            </button>
+            {weekStart !== thisWeek && (
+              <button className="btn btn-ghost btn-sm" onClick={() => setWeekStart(thisWeek)}>
+                Esta semana
+              </button>
+            )}
+          </div>
+          <WeekView
+            weekStart={weekStart}
+            appointments={weekAppointments}
+            onSelect={openEdit}
+            onSlotClick={missingSetup ? undefined : openNew}
+          />
+        </>
       ) : groups.length === 0 ? (
         <EmptyState
           title="Nenhum agendamento"
@@ -323,9 +422,10 @@ export default function Appointments() {
                     key={a.id}
                     appointment={a}
                     onEdit={() => openEdit(a)}
-                    onComplete={() => complete(a)}
+                    onComplete={() => setToComplete(a)}
                     onCancel={() => setToCancel(a)}
                     onSinalPago={() => markSinalPago(a)}
+                    onPhotos={() => setPhotosFor(a)}
                   />
                 ))}
               </div>
@@ -480,9 +580,30 @@ export default function Appointments() {
               </select>
             </Field>
           )}
+          {form.status === 'CONCLUIDO' && (
+            <Field label="Forma de pagamento">
+              <select value={form.formaPagamento} onChange={set('formaPagamento')}>
+                <option value="">Não informada</option>
+                {Object.entries(FORMAS_PAGAMENTO).map(([k, label]) => (
+                  <option key={k} value={k}>{label}</option>
+                ))}
+              </select>
+            </Field>
+          )}
           <Field label="Observações" full>
             <textarea rows={3} value={form.obs} onChange={set('obs')} placeholder="Alergias, preferências, etc." />
           </Field>
+          {conflict && (
+            <div className="notice notice-warn field-full" role="alert">
+              <strong>Horário ocupado.</strong>{' '}
+              {conflict.kind === 'profissional'
+                ? `${conflict.with.profissional?.name ?? 'A profissional'} já tem atendimento`
+                : `${salaNome(conflict.with.salaId)} já está ocupada`}{' '}
+              das {conflict.with.horaInicio} às {conflict.with.horaFim}
+              {conflict.with.cliente ? ` com ${conflict.with.cliente.name}` : ''}. Escolha outro horário
+              {conflict.kind === 'profissional' ? ' ou outra profissional' : ' ou outra sala'}.
+            </div>
+          )}
         </form>
       </Modal>
 
@@ -495,6 +616,14 @@ export default function Appointments() {
         busy={saving}
         onConfirm={cancel}
         onClose={() => setToCancel(null)}
+      />
+
+      <PhotosModal appointment={photosFor} onClose={() => setPhotosFor(null)} />
+      <CompleteDialog
+        appointment={toComplete}
+        busy={saving}
+        onConfirm={(forma) => toComplete && complete(toComplete, forma)}
+        onClose={() => setToComplete(null)}
       />
     </>
   );

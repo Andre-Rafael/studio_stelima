@@ -10,11 +10,18 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 
 import jakarta.persistence.*;
 
+import org.hibernate.annotations.TenantId;
+
 import java.util.List;
 
 @Entity
 @Table(name = "CLIENTE")
 public class Client implements Serializable {
+
+    /** Usuario dono do registro: o Hibernate preenche ao salvar e filtra toda consulta por ele. */
+    @TenantId
+    @Column(name = "OWNER_ID", length = 36, updatable = false)
+    private String ownerId;
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
