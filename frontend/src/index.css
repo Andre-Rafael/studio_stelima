@@ -483,3 +483,54 @@ a { color: inherit; }
   width: 30px; height: 0;
   padding: 0; border: 0; opacity: 0; pointer-events: none;
 }
+
+/* ============ Login ============ */
+/* Botão Sair: rodapé do menu no computador, canto do cabeçalho no celular */
+.sidebar { display: flex; flex-direction: column; }
+.sidebar-logout { margin-top: auto; width: 100%; border: none; background: transparent; cursor: pointer; text-align: left; }
+@media (max-width: 760px) {
+  .sidebar-logout {
+    position: absolute; top: 12px; right: 16px;
+    width: auto; margin: 0; padding: 7px 12px;
+    font-size: 14px;
+  }
+  .sidebar-logout svg { display: block; width: 18px; height: 18px; }
+}
+
+.login-page {
+  min-height: 100%;
+  display: grid; place-items: center;
+  padding: 24px 16px;
+  background:
+    radial-gradient(circle at 15% 10%, var(--pink-100) 0, transparent 45%),
+    radial-gradient(circle at 85% 90%, var(--pink-100) 0, transparent 40%),
+    var(--bg);
+}
+.login-card {
+  width: 100%; max-width: 400px;
+  padding: 32px 28px;
+  display: flex; flex-direction: column; gap: 18px;
+}
+.login-brand { display: flex; align-items: center; gap: 12px; }
+.login-title { font-family: var(--font-display); font-size: 26px; color: var(--pink-900); margin-bottom: 4px; }
+.login-alert {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #fee2e2; color: #991b1b;
+  font-size: 14px;
+}
+.login-alert-info { background: var(--pink-50); color: var(--pink-800); border: 1px solid var(--border); }
+.login-password { position: relative; }
+.field .login-password input { padding-right: 84px; }
+.login-toggle {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  padding: 4px 10px;
+  border: none; border-radius: 8px;
+  background: transparent; color: var(--pink-700);
+  font-size: 13px; font-weight: 600;
+  cursor: pointer;
+}
+.login-toggle:hover { background: var(--pink-50); }
+.login-remember { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
+.login-remember input { width: 16px; height: 16px; accent-color: var(--primary); }
+.login-submit { width: 100%; padding: 12px 18px; font-size: 15px; }

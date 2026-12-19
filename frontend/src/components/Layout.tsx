@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon, ClipboardIcon } from './Icons';
+import { HomeIcon, CalendarIcon, UsersIcon, BadgeIcon, SparkleIcon, ClipboardIcon, LogoutIcon } from './Icons';
+import { useAuth } from '../auth/AuthProvider';
 
 interface NavItem {
   to: string;
@@ -19,6 +20,8 @@ const links: NavItem[] = [
 ];
 
 export default function Layout() {
+  const { user, logout } = useAuth();
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -37,6 +40,15 @@ export default function Layout() {
             </NavLink>
           ))}
         </nav>
+        <button
+          type="button"
+          className="nav-link sidebar-logout"
+          onClick={() => void logout()}
+          title={user ? `Sair (${user.username})` : 'Sair'}
+        >
+          <LogoutIcon />
+          <span>Sair</span>
+        </button>
       </aside>
       <main className="content">
         <Outlet />

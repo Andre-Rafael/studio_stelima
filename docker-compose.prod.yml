@@ -16,6 +16,9 @@ services:
       FILE_UPLOADDIR: /app/data/uploads
       JAVA_TOOL_OPTIONS: "-Xmx512m -XX:+UseSerialGC"
       TZ: America/Sao_Paulo
+      APP_AUTH_USERNAME: ${APP_AUTH_USERNAME:-admin}
+      APP_AUTH_PASSWORD: ${APP_AUTH_PASSWORD:?Defina APP_AUTH_PASSWORD no arquivo .env}
+      APP_AUTH_COOKIE_SECURE: "true"
     volumes:
       - ./data:/app/data
     logging: &logging

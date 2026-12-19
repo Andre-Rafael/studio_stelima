@@ -15,6 +15,18 @@ import type {
   UUID,
 } from '../types';
 
+/* ---------- Login (/auth) ---------- */
+export interface AuthUser {
+  username: string;
+}
+
+export const authApi = {
+  me: () => request<AuthUser>('/auth/me'),
+  login: (username: string, password: string, remember: boolean) =>
+    request<AuthUser>('/auth/login', { method: 'POST', body: { username, password, remember } }),
+  logout: () => request<null>('/auth/logout', { method: 'POST' }),
+};
+
 /* ---------- Clientes (/client) ---------- */
 
 export const clientsApi = {

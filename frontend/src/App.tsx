@@ -6,8 +6,30 @@ import Clients from './pages/Clients';
 import Professionals from './pages/Professionals';
 import Offerings from './pages/Offerings';
 import AnamneseQuestions from './pages/AnamneseQuestions';
+import Login from './pages/Login';
+import { useAuth } from './auth/AuthProvider';
+import { ErrorState, Loading } from './components/ui';
 
 export default function App() {
+  const { status, retry } = useAuth();
+
+  if (status === 'loading') {
+    return (
+      <div className="login-page">
+        <Loading />
+      </div>
+    );
+  }
+  if (status === 'offline') {
+    return (
+      <div className="login-page">
+        <ErrorState error={new Error('Não foi possível conectar ao servidor.')} onRetry={retry} />
+      </div>
+    );
+  }
+  // Sem login, qualquer endereço mostra a tela de entrar; depois dela, a página pedida abre.
+  if (status === 'anonymous') return <Login />;
+
   return (
     <Routes>
       <Route element={<Layout />}>
